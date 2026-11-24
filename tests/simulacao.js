@@ -104,6 +104,33 @@ const Testes = (() => {
       return { ok: !erros.length, det: erros.join('; ') || 'ok' };
     });
 
+    testar('Dramas: todo imprevisto com drama tem cutscene, personagens e ilustrações válidos', () => {
+      const ids = new Set(Object.keys(PERSONAGENS).concat(equipeInicial().map(m => m.id))), erros = [], vistos = new Set();
+      const cenaOk = (f, onde) => { if (f.quem && !ids.has(f.quem)) erros.push(onde + ': personagem ' + f.quem); if (!f.texto) erros.push(onde + ': fala vazia'); if (f.cena && typeof Ilustracoes !== 'undefined' && !Ilustracoes.existe(f.cena)) erros.push(onde + ': ilustração ' + f.cena); };
+      PROLOGO.forEach(f => cenaOk(f, 'prólogo'));
+      for (let seed = 1; seed <= 300; seed++) {
+        Jogo.novo(seed, 'dificil');
+        let g = 0;
+        while (Jogo.S.etapa !== 'fim' && g++ < 400) {
+          const S = Jogo.S;
+          if (S.etapa === 'intro') Jogo.comecarFase();
+          else if (S.etapa === 'evento') {
+            const d = S.evento.drama;
+            if (d) { vistos.add(d.id); if (!DRAMAS_CENA[d.id]) erros.push('sem cutscene: ' + d.id); else DRAMAS_CENA[d.id](d, S).forEach(f => cenaOk(f, d.id)); }
+            Jogo.resolverEvento(seed % S.evento.opcoes.length);
+          }
+          else if (S.etapa === 'acoes') { const a = Jogo.ACOES.find(x => x.id === 'crunch'); if (seed % 2 && Jogo.acaoDisponivel(a)) Jogo.usarAcao('crunch'); Jogo.irParaCarta(); }
+          else if (S.etapa === 'carta') Jogo.escolher(seed % 3 ? 'sim' : 'nao');
+          else if (S.etapa === 'resultado') Jogo.fecharSemana();
+          else if (S.etapa === 'relatorio') Jogo.proximaSemana();
+          else if (S.etapa === 'loja') Jogo.sairDaLoja();
+          else if (S.etapa === 'lancamento') Jogo.verFinal();
+        }
+      }
+      ['tempestade', 'acidente', 'funeral', 'briga', 'intriga'].forEach(id => { if (!vistos.has(id)) erros.push('drama nunca sorteado: ' + id); });
+      return { ok: !erros.length, det: [...new Set(erros)].slice(0, 8).join('; ') || `dramas vistos: ${[...vistos].join(', ')}` };
+    });
+
     testar('Roteiro: falas do prólogo, cenas e epílogo usam personagens existentes e escolhas completas', () => {
       const ids = new Set(Object.keys(PERSONAGENS).concat(equipeInicial().map(m => m.id))), erros = [];
       const checar = (f, onde) => { if (f.quem && !ids.has(f.quem)) erros.push(onde + ': personagem ' + f.quem); if (!f.texto) erros.push(onde + ': fala vazia'); };

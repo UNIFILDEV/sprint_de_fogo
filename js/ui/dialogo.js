@@ -23,7 +23,7 @@ const Dialogo = (() => {
       p.classList.remove('oculto'); box.classList.add('com-painel');
       if (p.dataset.cena !== f.cena) { p.dataset.cena = f.cena; p.classList.remove('troca'); void p.offsetWidth; p.classList.add('troca'); }
       Ilustracoes.mostrar($('#cs-ilustra'), f.cena);
-      if (f.acao === 'queda') { p.classList.remove('sacode'); void p.offsetWidth; p.classList.add('sacode'); }
+      if (['queda', 'batida', 'briga', 'apagao'].includes(f.acao)) { p.classList.remove('sacode'); void p.offsetWidth; p.classList.add('sacode'); }
       return true;
     }
     p.classList.add('oculto'); p.dataset.cena = ''; box.classList.remove('com-painel'); Ilustracoes.parar();
@@ -40,17 +40,36 @@ const Dialogo = (() => {
       if (!lado) {
         lado = !ocupantes.esq ? 'esq' : !ocupantes.dir ? 'dir' : (ultimoLado === 'esq' ? 'dir' : 'esq');
         ocupantes[lado] = f.quem;
+        // personagem de corpo inteiro entra andando, com sombra no chão e luz de palco
         const r = UI.retrato(f.quem), slot = $('#cs-ator-' + lado);
-        slot.innerHTML = `<div class="ator-quadro" style="background:${UI.fundo(f.quem)}">${Pixel.tag(f.quem, 'ator-px')}</div><div class="ator-nome">${r.nome}</div>`;
+        slot.innerHTML = `<div class="ator-luz" style="--cor:${UI.fundo(f.quem)}"></div><div class="ator-corpo">${Pixel.tagCorpo(f.quem, 'ator-px', 'andar')}</div><div class="ator-sombra"></div><div class="ator-nome">${r.nome}</div>`;
         slot.classList.remove('entra'); void slot.offsetWidth; slot.classList.add('entra');
-        Som.whoosh();
+        const cv = slot.querySelector('canvas'); cv.dataset.entrando = '1';
+        setTimeout(() => { delete cv.dataset.entrando; cv.dataset.pose = cv.dataset.proxPose || 'parado'; }, 750);
+        Pixel.animar(); Som.whoosh();
       }
+      // pose de quem fala (ex.: 'bravo' na briga); depois de entrar, volta ao normal
+      const cv = $('#cs-ator-' + lado + ' canvas');
+      if (cv) { cv.dataset.proxPose = f.pose || 'parado'; if (!cv.dataset.entrando) cv.dataset.pose = cv.dataset.proxPose; }
       ultimoLado = lado;
       ['esq', 'dir'].forEach(l => { const s = $('#cs-ator-' + l); s.classList.toggle('falando', l === lado); s.classList.toggle('quieto', l !== lado && !!ocupantes[l]); });
     } else ['esq', 'dir'].forEach(l => { $('#cs-ator-' + l).classList.remove('falando'); $('#cs-ator-' + l).classList.toggle('quieto', !!ocupantes[l]); });
   }
 
+  // efeitos de cena: som + tremor + clarão
+  const ACOES_CENA = {
+    queda: () => { Som.queda(); FX.tremer(true); Pixel.Cenario.flash(); },
+    sino: () => Som.gongo(),
+    apagao: () => { Som.apagao(); FX.tremer(); Pixel.Cenario.flash('0,0,0'); },
+    batida: () => { Som.batida(); setTimeout(() => { FX.tremer(true); Pixel.Cenario.flash('255,255,255'); }, 650); },
+    briga: () => { Som.briga(); FX.tremer(true); Pixel.Cenario.flash('255,230,120'); },
+  };
+  // se uma fala der erro, registra e deixa o jogador seguir (a cutscene nunca trava)
   function mostrar(f) {
+    try { mostrarFala(f); }
+    catch (e) { console.error('Erro na fala:', f, e); $('#cd-texto').textContent = f.texto || ''; estado = 'esperando'; $('#cd-seta').classList.remove('oculto'); }
+  }
+  function mostrarFala(f) {
     estado = 'falando';
     const box = $('#cutscene'), r = f.quem ? UI.retrato(f.quem) : null;
     box.classList.remove('oculto');
@@ -70,8 +89,7 @@ const Dialogo = (() => {
     // trilha da cena (troca com crossfade) e efeitos sonoros de cena
     if (f.trilha) { Musica.tocar(f.trilha); Musica.abaixar(true); }
     if (f.sfx && typeof Som[f.sfx] === 'function') Som[f.sfx]();
-    if (f.acao === 'queda') { Som.queda(); FX.tremer(true); Pixel.Cenario.flash(); }
-    if (f.acao === 'sino') Som.gongo();
+    if (f.acao && ACOES_CENA[f.acao]) ACOES_CENA[f.acao]();
     Pixel.animar();
     FX.digitar($('#cd-texto'), f.texto, f.quem || 'narrador', () => { estado = 'esperando'; $('#cd-seta').classList.remove('oculto'); });
   }

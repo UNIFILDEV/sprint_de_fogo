@@ -108,6 +108,9 @@ Object.assign(UI, (() => {
     ['tensao', '😠 Prólogo — A reunião', 'Ostinato de cordas graves em Ré menor, com pulso de coração.'],
     ['esperanca', '🌅 Prólogo — Esperança', 'Cordas quentes e piano elétrico melódico, enquanto o Hélio apresenta o desafio.'],
     ['titulo', '🥁 Prólogo — 30 dias', 'Tema de abertura: tambores crescendo, metais e cordas épicas.'],
+    ['melancolia', '🕯️ Drama — Melancolia', 'Piano lento e esparso em Ré menor, cordas graves e chuva baixinha. Toca em acidentes, despedidas e no luto.'],
+    ['tempestade', '⛈️ Drama — Tempestade', 'Drone grave, chuva contínua, trovões ao longe e cordas em trêmolo. O El Niño chegou.'],
+    ['conflito', '🥊 Drama — Conflito', 'Tambores secos, baixo em ostinato e metais cortantes, para quando a paciência acaba.'],
   ];
   function abrirSalaMusica() {
     abrirModal(`<h2>🎵 Sala de música</h2><p>Todas as músicas foram compostas para o jogo e são geradas em tempo real pelo navegador. Clique para ouvir.</p>

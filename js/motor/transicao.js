@@ -23,7 +23,7 @@ const Transicao = (() => {
     }
     return [W, H];
   }
-  function desenhar(tipo, p, W, H) {
+  function desenhar(tipo, p, W, H, ruido) {
     cx.clearRect(0, 0, W, H);
     if (tipo === 'cortina') {
       for (let y = 0; y < H; y++) {
@@ -43,7 +43,7 @@ const Transicao = (() => {
     }
     // pixels: limiar diagonal + ruído; uma faixa de fogo acompanha a frente
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const lim = ((x / W) + (y / H)) / 2 * 0.65 + sorteio[y * W + x] * 0.35;
+      const lim = ((x / W) + (y / H)) / 2 * 0.65 + (ruido[y * W + x] || 0) * 0.35;
       const q = p * 1.12;
       if (lim < q - 0.06) { cx.fillStyle = COR; cx.fillRect(x, y, 1, 1); }
       else if (lim < q) { cx.fillStyle = BORDA[(x * 3 + y) % 3]; cx.fillRect(x, y, 1, 1); }
@@ -51,21 +51,22 @@ const Transicao = (() => {
   }
   function animar(tipo, fechando, dur) {
     return new Promise(res => {
-      const [W, H] = preparar();
+      if (fechando) sorteio = null;   // novo padrão de ruído a cada fechamento
+      const [W, H] = preparar(), ruido = sorteio;   // cópia local: outra transição não interfere
       cv.classList.remove('oculto');
       if (fechando && typeof Som !== 'undefined') Som.whoosh();
       const t0 = performance.now();
       let feito = false;
       const concluir = () => {
         if (feito) return; feito = true;
-        desenhar(tipo, fechando ? 1 : 0, W, H);
-        coberta = fechando; if (!fechando) { cv.classList.add('oculto'); sorteio = null; }
-        res();
+        try { desenhar(tipo, fechando ? 1 : 0, W, H, ruido); } catch (e) { console.error(e); }
+        coberta = fechando; if (!fechando) cv.classList.add('oculto');
+        res();   // sempre resolve: a tela nunca fica presa coberta
       };
       const passo = (agora) => {
         if (feito) return;
         const k = Math.min(1, (agora - t0) / dur);
-        desenhar(tipo, fechando ? k : 1 - k, W, H);
+        try { desenhar(tipo, fechando ? k : 1 - k, W, H, ruido); } catch (e) { console.error(e); }
         if (k < 1) requestAnimationFrame(passo); else concluir();
       };
       requestAnimationFrame(passo);
@@ -74,6 +75,10 @@ const Transicao = (() => {
   }
   const fechar = (tipo = 'pixels', dur = 420) => animar(tipo, true, dur);
   const abrir = (tipo = 'pixels', dur = 420) => coberta ? animar(tipo, false, dur) : Promise.resolve();
-  async function passar(fn, tipo = 'pixels', dur = 380) { if (!coberta) await fechar(tipo, dur); await fn(); await new Promise(r => setTimeout(r, 80)); await abrir(tipo, dur); }
+  async function passar(fn, tipo = 'pixels', dur = 380) {
+    if (!coberta) await fechar(tipo, dur);
+    try { await fn(); } catch (e) { console.error(e); }   // mesmo com erro, a tela volta a abrir
+    await new Promise(r => setTimeout(r, 80)); await abrir(tipo, dur);
+  }
   return { fechar, abrir, passar, get coberta() { return coberta; } };
 })();

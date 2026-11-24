@@ -14,20 +14,20 @@ const Pixel = (() => {
   const mix = (a, b, t) => { const A = hex2(a), B = hex2(b); return rgb2(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t); };
 
   const grade = (n) => Array.from({ length: n }, () => new Array(n).fill(null));
-  const set = (g, x, y, c) => { if (y >= 0 && y < g.length && x >= 0 && x < g.length) g[y][x] = c; };
+  const set = (g, x, y, c) => { if (y >= 0 && y < g.length && x >= 0 && x < g[0].length) g[y][x] = c; };
   const rect = (g, x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(g, i, j, c); };
   function contorno(g) {
-    const n = g.length, add = [];
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const n = g.length, w = g[0].length, add = [];
+    for (let y = 0; y < n; y++) for (let x = 0; x < w; x++) {
       if (g[y][x]) continue;
-      if ((x > 0 && g[y][x - 1]) || (x < n - 1 && g[y][x + 1]) || (y > 0 && g[y - 1][x]) || (y < n - 1 && g[y + 1][x])) add.push([x, y]);
+      if ((x > 0 && g[y][x - 1]) || (x < w - 1 && g[y][x + 1]) || (y > 0 && g[y - 1][x]) || (y < n - 1 && g[y + 1][x])) add.push([x, y]);
     }
     add.forEach(([x, y]) => { g[y][x] = OUT; });
   }
   function paraCanvas(g) {
-    const n = g.length, c = document.createElement('canvas'); c.width = c.height = n;
+    const n = g.length, w = g[0].length, c = document.createElement('canvas'); c.width = w; c.height = n;
     const x = c.getContext('2d');
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (g[j][i]) { x.fillStyle = g[j][i]; x.fillRect(i, j, 1, 1); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) if (g[j][i]) { x.fillStyle = g[j][i]; x.fillRect(i, j, 1, 1); }
     return c;
   }
 
@@ -48,7 +48,7 @@ const Pixel = (() => {
   // ---------------- desenho dos retratos em 32x32 ----------------
   const CABECA = { 6: 3, 7: 5, 8: 6, 9: 6, 10: 6, 11: 6, 12: 6, 13: 6, 14: 6, 15: 6, 16: 6, 17: 6, 18: 6, 19: 5, 20: 4, 21: 3 };
 
-  function desenhar(s, quadro) {
+  function desenhar(s, quadro, cru) {
     const g = grade(32), pele = s.pele, peleE = shade(pele, -0.16), cab = s.cabelo, cabE = shade(cab, -0.3);
     const cor = s.cor, corE = shade(cor, -0.28), corC = shade(cor, 0.22);
     // cabelo atrás da cabeça
@@ -112,7 +112,7 @@ const Pixel = (() => {
     if (s.acc.includes('headset')) { const h = '#30303c', hc = shade(cor, 0.1); rect(g, 10, 4, 12, 1, h); set(g, 9, 5, h); set(g, 22, 5, h); rect(g, 8, 6, 1, 5, h); rect(g, 23, 6, 1, 5, h); rect(g, 7, 11, 3, 5, h); rect(g, 22, 11, 3, 5, h); rect(g, 8, 12, 1, 3, hc); rect(g, 23, 12, 1, 3, hc); set(g, 9, 16, h); set(g, 10, 17, h); rect(g, 11, 18, 2, 1, h); }
     if (s.acc.includes('brinco')) set(g, 9, 15, '#ffd23f');
     if (s.acc.includes('bone')) { const c = s.bone, cE = shade(c, -0.25); rect(g, 12, 3, 8, 1, c); rect(g, 10, 4, 12, 4, c); rect(g, 20, 4, 2, 4, cE); rect(g, 19, 7, 7, 2, cE); rect(g, 15, 5, 2, 1, '#ffffff'); }
-    contorno(g);
+    if (!cru) contorno(g);
     return g;
   }
 
@@ -123,10 +123,70 @@ const Pixel = (() => {
     for (const k of ['normal', 'piscar', 'falar']) q[k] = paraCanvas(desenhar(s, k));
     return (cache[id] = q);
   }
+  // ---------------- corpo inteiro (32x56) para cutscenes ----------------
+  // O busto 32x32 continua para baixo: tronco, braços, mãos, calça e sapatos.
+  // poses: 'parado' · 'andar1' / 'andar2' (passos) · 'bravo' (braços erguidos)
+  function desenharCorpo(s, quadro, pose) {
+    const busto = desenhar(s, quadro, true);
+    const g = Array.from({ length: 56 }, (_, y) => y < 32 ? busto[y].slice() : new Array(32).fill(null));
+    const pele = s.pele, peleE = shade(pele, -0.16), cor = s.cor;
+    const jaleco = s.roupa === 'jaleco', social = s.roupa === 'terno' || s.roupa === 'blazer';
+    const tr = jaleco ? '#f3f3f3' : cor, trE = jaleco ? '#c6cad3' : shade(cor, -0.28), trC = jaleco ? '#ffffff' : shade(cor, 0.22);
+    const calca = s.roupa === 'terno' ? shade(cor, -0.12) : s.roupa === 'blazer' ? '#3a3046' : jaleco ? '#4a4f63' : '#34456e';
+    const calcaE = shade(calca, -0.3), sapato = '#2a2026', sapatoC = '#4a3e48';
+    const mangaCurta = s.roupa === 'camiseta' || s.roupa === 'polo';
+    // braços (atrás do tronco nas laterais)
+    const braco = (x, lado) => {
+      if (pose === 'bravo') {
+        rect(g, x, 14, 3, 13, mangaCurta ? pele : tr); if (mangaCurta) rect(g, x, 22, 3, 5, tr);
+        rect(g, x - (lado < 0 ? 1 : 0), 10, 4, 4, pele); rect(g, x + (lado < 0 ? 0 : 1), 10, 3, 1, peleE);   // punhos
+        return;
+      }
+      const balanco = pose === 'andar1' ? lado : pose === 'andar2' ? -lado : 0;
+      const fim = 38 + balanco;
+      rect(g, x, 25, 3, fim - 25, tr); rect(g, x + (lado > 0 ? 2 : 0), 25, 1, fim - 25, lado > 0 ? trE : trC);
+      if (mangaCurta) rect(g, x, 31, 3, fim - 31, pele);
+      rect(g, x, fim, 3, 3, pele); rect(g, x, fim + 2, 3, 1, peleE);
+    };
+    braco(3, -1); braco(26, 1);
+    // tronco
+    rect(g, 6, 32, 20, 8, tr); rect(g, 22, 32, 4, 8, trE); rect(g, 6, 32, 2, 8, trC);
+    if (social) { const dentro = s.roupa === 'terno' ? '#f4f4f4' : '#fff1de'; rect(g, 15, 32, 2, 2, dentro); set(g, 15, 35, trE); set(g, 15, 38, trE); if (s.gravata) rect(g, 15, 30, 2, 3, s.gravata); }
+    if (s.roupa === 'moletom') { rect(g, 6, 38, 20, 2, trE); rect(g, 11, 32, 10, 2, trE); }
+    if (mangaCurta) rect(g, 6, 39, 20, 1, trE);
+    // pernas e sapatos (andar: uma perna adiante, a outra levantada)
+    const passo = pose === 'andar1' ? 1 : pose === 'andar2' ? -1 : 0;
+    rect(g, 8, 40, 16, 3, calca);
+    const perna = (x, sobe, dx) => {
+      rect(g, x + dx, 40, 7, 12 - sobe, calca); rect(g, x + dx + 5, 40, 2, 12 - sobe, calcaE);
+      rect(g, x + dx - (x < 16 ? 1 : 0), 52 - sobe, 8, 3, sapato); rect(g, x + dx - (x < 16 ? 1 : 0), 52 - sobe, 8, 1, sapatoC);
+    };
+    perna(8, passo > 0 ? 1 : 0, passo > 0 ? -1 : 0); perna(17, passo < 0 ? 1 : 0, passo < 0 ? 1 : 0);
+    if (jaleco) { rect(g, 6, 40, 9, 6, '#f3f3f3'); rect(g, 17, 40, 9, 6, '#e3e5ea'); rect(g, 23, 40, 3, 6, '#c6cad3'); }
+    if (s.roupa !== 'moletom' && !jaleco) rect(g, 8, 40, 16, 1, social ? '#1a1418' : '#5a3a22');   // cinto
+    contorno(g);
+    return g;
+  }
+  const cacheCorpo = {};
+  function corpo(id, quadro = 'normal', pose = 'parado') {
+    const k = id + '|' + quadro + '|' + pose;
+    return cacheCorpo[k] || (cacheCorpo[k] = paraCanvas(desenharCorpo(CHARS[id] || CHARS.helio, quadro, pose)));
+  }
+
   const piscando = {}; let falando = null, tick = 0;
   function animar() {
     tick++;
     for (const id in piscando) { piscando[id]--; if (piscando[id] < -1) piscando[id] = 25 + (Math.random() * 50 | 0); }
+    // corpos inteiros das cutscenes: piscam, falam e andam
+    document.querySelectorAll('canvas[data-corpo]').forEach(cv => {
+      const id = cv.dataset.corpo;
+      if (!(id in piscando)) piscando[id] = 10 + (Math.random() * 40 | 0);
+      let k = piscando[id] <= 0 ? 'piscar' : 'normal';
+      if (falando === id && tick % 2 === 0) k = 'falar';
+      let pose = cv.dataset.pose || 'parado';
+      if (pose === 'andar') pose = (tick >> 1) % 2 ? 'andar1' : 'andar2';
+      const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(corpo(id, k, pose), 0, 0, cv.width, cv.height);
+    });
     document.querySelectorAll('canvas[data-char]').forEach(cv => {
       const id = cv.dataset.char, q = quadros(id);
       if (!(id in piscando)) piscando[id] = 10 + (Math.random() * 40 | 0);
@@ -318,8 +378,9 @@ const Pixel = (() => {
   }
 
   return {
-    CHARS, quadros, animar, icone, Cenario, criarFogo, texto3x5, larguraTexto, shade, mix,
+    CHARS, quadros, corpo, animar, icone, Cenario, criarFogo, texto3x5, larguraTexto, shade, mix,
     falar(id) { falando = id; }, calar(id) { if (!id || falando === id) falando = null; },
     tag: (id, cls = '') => `<canvas class="px ${cls}" data-char="${id}" width="32" height="32"></canvas>`,
+    tagCorpo: (id, cls = '', pose = 'parado') => `<canvas class="px ${cls}" data-corpo="${id}" data-pose="${pose}" width="32" height="56"></canvas>`,
   };
 })();

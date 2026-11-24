@@ -9,7 +9,7 @@ const UI = {
   semAspas: (t) => t.replace(/^"|"$/g, ''),
   prefs(k, v) { try { if (v === undefined) return localStorage.getItem('sdf_' + k); localStorage.setItem('sdf_' + k, v); } catch (e) { return null; } },
 
-  retrato(id) { return PERSONAGENS[id] || Jogo.byId(id) || { nome: '?', papel: '' }; },
+  retrato(id) { return PERSONAGENS[id] || Jogo.byId(id) || equipeInicial().find(m => m.id === id) || { nome: '?', papel: '' }; },
   fundo(id) { return (Pixel.CHARS[id] || {}).fundo || '#ffe6ad'; },
 
   // chips de variação: com Medição mostra números, sem ela só setas

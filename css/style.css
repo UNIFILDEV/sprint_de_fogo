@@ -433,31 +433,40 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 @keyframes painel-troca { 0% { filter: brightness(0); } 40% { filter: brightness(2.2) saturate(0); } 100% { filter: none; } }
 .cs-painel.sacode { animation: tremer .5s 2; }
 #cutscene.com-painel { background: #08050f; }
-/* ---------- cutscenes: modo palco (retratos grandes) ---------- */
-#cutscene.modo-palco { background: linear-gradient(180deg, rgba(8, 5, 16, .78) 0%, rgba(8, 5, 16, .88) 55%, rgba(8, 5, 16, .95) 100%); backdrop-filter: blur(2px); }
-.cs-palco { position: absolute; left: 0; right: 0; top: 8%; height: 48vh; pointer-events: none; }
-.cs-palco::before { content: ''; position: absolute; left: 0; right: 0; top: 22%; height: 56%;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 2px, transparent 2px 14px), linear-gradient(90deg, rgba(255, 122, 26, .0), rgba(255, 122, 26, .35), rgba(178, 141, 255, .35), rgba(178, 141, 255, 0));
-  border-top: 3px solid rgba(255, 255, 255, .5); border-bottom: 3px solid rgba(255, 255, 255, .5); animation: faixa 1.2s linear infinite; }
-@keyframes faixa { to { background-position: 28px 0, 0 0; } }
-.cs-ator { position: absolute; bottom: 0; width: min(300px, 38vw); transition: filter .25s, transform .25s; }
-.cs-ator.esq { left: 8%; } .cs-ator.dir { right: 8%; }
+/* ---------- cutscenes: modo palco (personagens de corpo inteiro num palco) ---------- */
+#cutscene.modo-palco { background: radial-gradient(ellipse at 50% 35%, rgba(44, 28, 70, .97), rgba(8, 5, 16, .99) 70%); backdrop-filter: blur(3px); }
+.cs-palco { position: absolute; left: 0; right: 0; top: 4%; height: 52vh; pointer-events: none; }
+/* chão: piso com linhas de perspectiva e brilho na borda */
+.cs-palco::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 26%;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 64px), linear-gradient(180deg, #2c2140, #140d22);
+  border-top: 2px solid rgba(255, 210, 150, .35); box-shadow: 0 -18px 40px rgba(255, 150, 80, .08); }
+.cs-palco::after { content: ''; position: absolute; left: 0; right: 0; bottom: 26%; height: 40%; background: linear-gradient(0deg, rgba(255, 170, 90, .07), transparent); }
+.cs-ator { position: absolute; bottom: 12%; display: flex; flex-direction: column; align-items: center; transition: filter .3s, transform .3s; }
+.cs-ator.esq { left: 16%; } .cs-ator.dir { right: 16%; }
 .cs-ator:empty { display: none; }
-.ator-quadro { border: 4px solid #fff; outline: 4px solid var(--tinta); box-shadow: 0 10px 0 var(--tinta); }
-.ator-quadro canvas { width: 100%; height: auto; aspect-ratio: 1; display: block; }
-.ator-nome { margin-top: 10px; text-align: center; font-family: var(--px); font-weight: 700; font-size: 22px; color: #fff; text-shadow: 3px 3px 0 var(--tinta); letter-spacing: .06em; }
-.cs-ator.falando { filter: none; transform: translateY(-6px) scale(1.03); z-index: 2; }
-.cs-ator.falando .ator-quadro canvas { animation: respirar 1.6s ease-in-out infinite; }
-.cs-ator.quieto { filter: brightness(.4) saturate(.6); transform: scale(.94); }
-.cs-ator.esq.entra { animation: entra-esq .45s cubic-bezier(.2, 1.3, .4, 1); }
-.cs-ator.dir.entra { animation: entra-dir .45s cubic-bezier(.2, 1.3, .4, 1); }
-@keyframes entra-esq { from { transform: translateX(-70vw) rotate(-6deg); } }
-@keyframes entra-dir { from { transform: translateX(70vw) rotate(6deg); } }
+.ator-corpo { position: relative; z-index: 2; transform-origin: 50% 100%; }
+.ator-corpo canvas { display: block; height: min(36vh, 360px); width: auto; aspect-ratio: 32 / 56; image-rendering: pixelated; transform-origin: 50% 100%; animation: respirar-corpo 2.4s ease-in-out infinite; }
+@keyframes respirar-corpo { 50% { transform: scale(1.012, 1.03); } }
+.ator-sombra { width: 120%; height: 18px; margin-top: -10px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, .6), transparent 70%); animation: sombra 2.4s ease-in-out infinite; }
+@keyframes sombra { 50% { transform: scaleX(1.06); } }
+.ator-luz { position: absolute; left: 50%; bottom: -6%; width: 210%; height: 125%; transform: translateX(-50%); z-index: 1; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--cor, #ffe6ad) 45%, transparent), transparent 65%), linear-gradient(0deg, transparent, transparent); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); filter: blur(2px); }
+.ator-nome { position: relative; z-index: 2; margin-top: 4px; text-align: center; font-family: var(--px); font-weight: 700; font-size: 20px; color: #fff; text-shadow: 3px 3px 0 var(--tinta); letter-spacing: .06em; background: rgba(26, 18, 32, .75); border: 2px solid rgba(255, 255, 255, .7); border-radius: 10px; padding: 0 12px; }
+.cs-ator.falando { z-index: 2; }
+.cs-ator.falando .ator-luz { opacity: 1; }
+.cs-ator.falando .ator-corpo { animation: falar-pulo .44s ease-in-out infinite; }
+@keyframes falar-pulo { 50% { transform: translateY(-5px) scaleY(1.02); } }
+.cs-ator.quieto { filter: brightness(.45) saturate(.6); transform: scale(.95); }
+.cs-ator.quieto .ator-nome { opacity: .6; }
+.cs-ator.esq.entra { animation: entra-esq .75s cubic-bezier(.25, .8, .35, 1); }
+.cs-ator.dir.entra { animation: entra-dir .75s cubic-bezier(.25, .8, .35, 1); }
+@keyframes entra-esq { from { transform: translateX(-45vw); } }
+@keyframes entra-dir { from { transform: translateX(45vw); } }
 /* ---------- transição de tela ---------- */
 #transicao { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; z-index: 150; }
 @media (max-width: 640px) {
   .cs-painel { top: 8%; }
-  .cs-ator { width: 42vw; } .cs-ator.esq { left: 4%; } .cs-ator.dir { right: 4%; }
+  .ator-corpo canvas { height: 28vh; } .cs-ator.esq { left: 6%; } .cs-ator.dir { right: 6%; }
   .ator-nome { font-size: 16px; }
 }
 

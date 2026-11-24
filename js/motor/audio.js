@@ -192,6 +192,50 @@ const Som = {
   queda() { if (!this.on || !this.ctx) return; this.impacto(this.sfx, this.ctx.currentTime, 0.6); this.alerta(); },
   jornal() { if (!this.on || !this.ctx) return; this.barulho(0.35, 0.08, 1800); this.tom(3000, 0.05, 'square', 0.03, 0.15); },
   gongo() { if (!this.on || !this.ctx) return; this.impacto(this.sfx, this.ctx.currentTime, 0.35); [220, 330, 440].forEach((f, i) => this.tom(f, 2.5, 'sine', 0.04, i * 0.01)); },
+  // ---------- efeitos dos dramas ----------
+  // ruído contínuo filtrado (chuva, multidão, vento): dur em segundos
+  ambiente(dur, v, freq, tipo = 'bandpass', q = 0.7) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.ruido; s.loop = true; f.type = tipo; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + Math.min(1, dur * 0.3)); g.gain.setValueAtTime(v, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(this.sfx); s.start(t); s.stop(t + dur + 0.05);
+  },
+  celular() { if (!this.on || !this.ctx) return; for (let i = 0; i < 3; i++) { this.tom(150, 0.32, 'sawtooth', 0.025, i * 0.55); this.tom(1320, 0.08, 'sine', 0.03, i * 0.55 + 0.02); } },
+  trovao() {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.barulho(0.12, 0.25, 2500, this.sfx, t);                        // estalo
+    this.barulho(3.2, 0.35, 180, this.sfx, t + 0.08, 'lowpass');        // ronco longo
+    this.impacto(this.sfx, t + 0.05, 0.3);
+  },
+  chuva() { this.ambiente(6, 0.06, 3200, 'highpass'); },
+  ambulancia() { if (!this.on || !this.ctx) return; this.sirene(4, 0.03, this.sfx, this.ctx.currentTime); },
+  sinoFunebre() { if (!this.on || !this.ctx) return; [0, 2.2].forEach(dt => [147, 294, 441, 588].forEach((f, i) => this.tom(f * (i === 2 ? 1.01 : 1), 3.5 - i * 0.5, 'sine', 0.05 / (i + 1), dt))); },
+  cochicho() { if (!this.on || !this.ctx) return; for (let i = 0; i < 7; i++) this.barulho(0.09 + Math.random() * 0.08, 0.035, 2500 + Math.random() * 2500, this.sfx, this.ctx.currentTime + i * 0.17); },
+  apagao() {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(18, t + 1.4);
+    g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 1.6);
+    this.barulho(0.05, 0.3, 3000, this.sfx, t);   // estalo do disjuntor
+  },
+  batida() {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    // freada: chiado agudo que desce
+    s.buffer = this.ruido; s.loop = true; f.type = 'bandpass'; f.Q.value = 12; f.frequency.setValueAtTime(3400, t); f.frequency.linearRampToValueAtTime(2200, t + 0.6);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.25, t + 0.05); g.gain.linearRampToValueAtTime(0.0001, t + 0.65);
+    s.connect(f).connect(g).connect(this.sfx); s.start(t); s.stop(t + 0.7);
+    this.impacto(this.sfx, t + 0.65, 0.7);
+    for (let i = 0; i < 12; i++) this.tom(2500 + Math.random() * 3000, 0.08, 'triangle', 0.02, 0.7 + Math.random() * 0.5);   // vidro
+  },
+  briga() {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    [0, 0.22, 0.38, 0.7].forEach((dt, i) => { this.bumbo(0.5, this.sfx, t + dt); this.barulho(0.08, 0.2, 1500, this.sfx, t + dt); if (i === 3) this.barulho(0.5, 0.15, 900, this.sfx, t + dt, 'lowpass'); });
+  },
 };
 
 /* ---------------- Trilha (sequenciador) ----------------
@@ -299,6 +343,42 @@ const Musica = {
         const toms = bar % 4 >= 2 ? [0, 3, 6, 8, 11, 12, 14, 15] : [0, 6, 8, 12];
         if (toms.includes(i)) Som.tambor(i > 11 ? 120 : 90, .18, B, t);
         if (i % 4 === 0) Som.baixo(hz(33 + ac.raiz), d * 3, .08, B, t);
+      } },
+    // Melancolia (acidente, atestado, despedida, luto): piano lento e esparso em Ré menor,
+    // cordas graves sustentadas e uma chuva bem baixinha ao fundo. Sem batida.
+    melancolia: { cine: true, bpm: 58, acordes: ['Dm', 'Bb', 'F', 'A', 'Gm', 'Bb', 'Dm', 'A'], compassos: 1,
+      gerar(p, t, d, B) {
+        const ac = acordeDe(this, p), i = p % 16;
+        if (i === 0) { Som.cordas(notasAc(ac, 3), d * 16, .006, B, t, 800); Som.epiano(hz(38 + ac.raiz), d * 15, .05, B, t); }
+        // frase descendente: quase sempre desce, às vezes repousa
+        if ((i === 0 || i === 6 || i === 10) && Math.random() < 0.8) {
+          const esc = [0, 2, 3, 5, 7, 8, 10, 12].map(x => 74 + x), ult = Musica.ultimaNota || 87;
+          const op = esc.filter(m => m < ult && m >= ult - 5);   // desce aos poucos; ao chegar embaixo, recomeça no alto
+          const nota = op.length ? sorteia(op) : esc[esc.length - 1 - (Math.random() * 3 | 0)];
+          Musica.ultimaNota = nota;
+          Som.epiano(hz(nota), d * 9, .03, B, t);
+        }
+        if (p % 2 === 0) Som.barulho(d * 2.2, .004, 3800, B, t);   // chuva
+      } },
+    // Tempestade: drone grave, chuva contínua, trovões ocasionais e cordas em trêmolo
+    tempestade: { cine: true, bpm: 70, acordes: ['Em', 'C', 'Em', 'B'],
+      gerar(p, t, d, B) {
+        const ac = acordeDe(this, p), i = p % 16;
+        if (p % 32 === 0) Som.drone(hz(28), d * 32 + 1, .05, B, t);
+        Som.barulho(d * 1.6, .012, 3000, B, t);                            // chuva
+        if (i === 0) Som.cordas(notasAc(ac, 3), d * 16, .007, B, t, 900);
+        if (i % 2 === 0) Som.tom(hz(52 + ac.raiz), d * 0.9, 'sawtooth', .008, 0, B, t);   // trêmolo
+        if (i === 8 && Math.random() < 0.35) { Som.barulho(2.8, .1, 160, B, t, 'lowpass'); Som.barulho(.1, .07, 2500, B, t); }   // trovão
+      } },
+    // Conflito (briga): tambores secos, baixo em ostinato e metais cortantes
+    conflito: { cine: true, bpm: 132, acordes: ['Cm', 'Cm', 'Ab', 'G'],
+      gerar(p, t, d, B) {
+        const ac = acordeDe(this, p), i = p % 16, pat = [0, 0, 12, 0, 3, 0, 7, 6];
+        if (p % 2 === 0) Som.baixo(hz(36 + ac.raiz + pat[(i / 2) | 0]), d * 1.5, .07, B, t, 1200);
+        if ([0, 3, 6, 10, 12].includes(i)) Som.tambor(i === 0 ? 80 : 120, .2, B, t);
+        if (i === 0 || i === 6) Som.metal(notasAc(ac, 3), d * 2, .014, B, t);
+        if (i === 0) Som.cordas(notasAc(ac, 4), d * 16, .005, B, t, 2000);
+        if (i % 2 === 1) Som.barulho(.03, .012, 7000, B, t);
       } },
   },
   // troca de faixa com crossfade: a anterior desaparece enquanto a nova entra

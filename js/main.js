@@ -19,6 +19,11 @@
     // cenas da sprint usam o "modo palco": retratos grandes entrando pelos lados
     return Dialogo.tocar(falas, { palco: true, escolha: c.escolha, aoEscolher: (k, op) => Jogo.escolherNaCena(c.id, op.rotulo, op.ef) });
   }
+  // depois de uma cutscene com trilha própria, volta a música da fase
+  function restaurarMusica() {
+    const S = Jogo.S; if (!S) return;
+    Musica.tocar(S.semana === Jogo.CFG.SEMANAS || S.etapa === 'lancamento' ? 'climax' : 'fase' + S.fase);
+  }
   function efeitosFinal(f) {
     if (f.tipo === 'vitoria') { Som.vitoria(); FX.confete(); } else if (f.tipo === 'parcial') { Som.vitoria(); FX.confete(40); } else Som.derrota();
   }
@@ -41,11 +46,20 @@
     Pixel.Cenario.definirSemanas(Jogo.dias(S.semana).faltam);
     // reta final (dias 29–30, a mais arriscada): trilha 8 bits de clímax
     if (S.semana === Jogo.CFG.SEMANAS && ['evento', 'acoes', 'carta', 'resultado', 'relatorio'].includes(e)) Musica.tocar('climax');
-    // no início de cada rodada pode haver uma cena de diálogo antes de jogar
+    // no início de cada rodada pode haver uma cena de diálogo e/ou a cutscene do imprevisto
     if ((e === 'evento' || e === 'acoes') && semanaCenaChecada !== S.semana) {
       semanaCenaChecada = S.semana;
       const c = UI.cenas && CENAS.find(x => !cenasVistas.has(x.id) && x.quando(S));
-      if (c) { $('#palco').innerHTML = ''; UI.reiniciarPalco(); tocarCena(c, S).then(() => { UI.renderPalco(); Pixel.animar(); }); return; }
+      const dr = UI.cenas && e === 'evento' && S.evento.drama && DRAMAS_CENA[S.evento.drama.id];
+      if (c || dr) {
+        $('#palco').innerHTML = ''; UI.reiniciarPalco();
+        (async () => {
+          if (c) await tocarCena(c, S);
+          if (dr) await Dialogo.tocar(dr(S.evento.drama, S), { palco: true });
+          restaurarMusica(); UI.renderPalco(); Pixel.animar();
+        })();
+        return;
+      }
     }
     if (Dialogo.ativo()) return;
     UI.renderPalco();
@@ -79,7 +93,7 @@
     // prólogo ilustrado: a queda da última Black Friday
     $('#app').classList.add('oculto');
     Pixel.Cenario.definirFase(0); Musica.parar(1.2);   // a trilha do prólogo entra com a primeira cena
-    const prologo = Dialogo.tocar(PROLOGO);
+    const prologo = Dialogo.tocar(PROLOGO, { palco: true });
     await Transicao.abrir('pixels', 500);
     await prologo;
     await Transicao.fechar('iris', 450);

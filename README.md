@@ -182,3 +182,17 @@ A música acompanha a história como num filme. Cada fala do roteiro pode trocar
 - **Variação:** as músicas das fases variam entre ciclos (uma seção sem melodia, com piano improvisado, e uma quebra sem bumbo), para não cansar.
 - **Faixas pretas de cinema** aparecem durante as cutscenes ilustradas.
 - **Sala de música:** todas as 11 faixas podem ser ouvidas separadamente.
+
+## Dramas da sprint (cutscenes de imprevistos)
+
+Além das cartas, a vida acontece. Cada drama aparece **no máximo uma vez por partida** (a partir do dia 5), tem cutscene ilustrada com trilha própria e termina numa decisão com consequência:
+
+| Drama | O que acontece | Conceito |
+|---|---|---|
+| ⛈️ Tempestade e apagão | O El Niño (anunciado no jornal do dia 3) derruba a energia. Sem GCO, o código não versionado se perde. | GCO / GPR (riscos) |
+| 🚑 Acidente na volta para casa | Alguém da equipe fica 4 dias fora; quem foi treinado para cobrir segura parte do trabalho. | RH / GPR |
+| 🕯️ Luto na Casas X | Seu Osvaldo, o porteiro de 31 anos de casa, falece. Liberar a equipe ou manter o ritmo? | MR-MPS-RH |
+| 🥊 Briga no escritório | Estresse alto vira briga com o Sr. Raimundo ou com um colega. Mediar, advertir ou demitir. | MR-MPS-RH |
+| 🗣️ Intriga na equipe | Fofoca sobre crédito do trabalho. Ignorar derruba moral e qualidade. | RH / comunicação |
+
+Os imprevistos que já existiam (atestado, pedido de demissão, proposta de outra empresa, bug em produção) também ganharam cutscene. O roteiro fica em `js/dados/cenas.js` (`DRAMAS_CENA`), as regras em `js/nucleo/regras.js` (`DRAMAS`), as ilustrações em `js/motor/ilustracoes.js` e as trilhas **Melancolia**, **Tempestade** e **Conflito** em `js/motor/audio.js` (também na Sala de música).

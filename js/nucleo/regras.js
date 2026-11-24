@@ -42,7 +42,7 @@ const Jogo = (() => {
   const ORDEM_BARS = Object.keys(BARS);
 
   let S = null;
-  const byId = (id) => S.equipe.find(m => m.id === id);
+  const byId = (id) => S ? S.equipe.find(m => m.id === id) : undefined;   // seguro antes de a partida começar (prólogo)
   const chegou = (m) => !m.chega || m.chega <= S.semana;
   const noTime = (m) => !!m && !m.saiu && chegou(m);
   const presente = (m) => noTime(m) && m.ausente === 0;
@@ -180,6 +180,85 @@ const Jogo = (() => {
     return t;
   }
 
+  // ---------- dramas da vida real ----------
+  // Acontecem no máximo uma vez por partida e vêm com cutscene (o roteiro de cada
+  // um fica em dados/cenas.js → DRAMAS_CENA, ligado pelo campo ev.drama).
+  const avisarCobertura = (m) => {
+    const b = m.backup ? byId(m.backup) : null;
+    return b && presente(b) ? `${b.nome} foi treinad${b.g} para cobrir e vai segurar parte do trabalho.` : 'Ninguém foi treinado para cobrir: essa parte do trabalho fica parada.';
+  };
+  const DRAMAS = {
+    tempestade: () => ({ quem: 'tiao', tipo: 'ruim', titulo: 'Tempestade e apagão', drama: { id: 'tempestade' },
+      texto: 'Caiu a luz do bairro inteiro! O nobreak segura uns 20 minutos, no máximo.',
+      nota: 'Sem Gerência de Configuração (código versionado no servidor), um apagão leva junto o trabalho que só existia nas máquinas.',
+      opcoes: [
+        { rotulo: 'Mandar todos para casa em segurança', fn: () => {
+          aplicar({ progresso: -2, moral: 4, stressTodos: -5 }); logar('⛈️ Tempestade: equipe liberada para casa.', 'ruim');
+          if (S.up.gco || S.flags.versionamento) return 'Todos chegaram bem em casa. E como o código estava versionado (GCO), nada se perdeu.';
+          aplicar({ progresso: -3, qualidade: -2 });
+          return 'Todos chegaram bem em casa. Mas sem versionamento, o código que só existia nas máquinas se perdeu no apagão.';
+        } },
+        { rotulo: 'Ligar o gerador e seguir (−8 verba)', fn: () => { aplicar({ orcamento: -8, stressTodos: 8 }); logar('⛈️ Tempestade: gerador ligado a noite toda.', 'ruim'); return 'O gerador roncou a noite inteira. O trabalho seguiu, com a equipe ilhada no escritório.'; } },
+      ] }),
+    acidente: (pres, devs) => {
+      const m = pick(devs);
+      return { quem: m.id, tipo: 'ruim', titulo: 'Acidente na volta para casa', drama: { id: 'acidente', quem: m.id },
+        texto: 'Estou no hospital... quebrei o braço. O médico disse que fico fora por uns 6 dias.',
+        nota: S.crunchTotal ? 'Cansaço de hora extra e volante à noite não combinam. Risco com pessoas também é risco do projeto (GPR).' : 'Imprevistos com pessoas acontecem. Por isso o plano precisa de folga e de alguém treinado para cobrir.',
+        opcoes: [
+          { rotulo: 'Visitar e replanejar com a diretoria', fn: () => { m.ausente = 2; aplicar({ moral: 5, cliente: -2 }); logar(`🚑 ${m.nome} afastad${m.g} por 4 dias (acidente).`, 'ruim'); return 'A visita ao hospital emocionou a equipe, e o plano foi ajustado com a diretoria. ' + avisarCobertura(m); } },
+          { rotulo: 'A equipe compensa no esforço', fn: () => { m.ausente = 2; aplicar({ stressTodos: 10, moral: -3 }); logar(`🚑 ${m.nome} afastad${m.g} por 4 dias (acidente).`, 'ruim'); return 'Cada um assumiu um pedaço a mais. O cansaço vai cobrar. ' + avisarCobertura(m); } },
+        ] };
+    },
+    funeral: () => ({ quem: 'juliana', tipo: 'ruim', titulo: 'Luto na Casas X', drama: { id: 'funeral' },
+      texto: 'O velório do Seu Osvaldo é hoje à tarde. Muita gente quer ir se despedir.',
+      nota: 'Cuidar das pessoas nos momentos difíceis também é gerenciar (MR-MPS-RH).',
+      opcoes: [
+        { rotulo: 'Liberar a equipe para a despedida', fn: () => { aplicar({ progresso: -2, moral: 6, stressTodos: -6 }); logar('🕯️ A equipe se despediu do Seu Osvaldo.'); return 'Foi uma tarde de silêncio e abraços. No dia seguinte, a equipe voltou mais unida.'; } },
+        { rotulo: 'Mandar flores e manter o ritmo', fn: () => { aplicar({ moral: -7, stressTodos: 6 }); logar('🕯️ Flores enviadas; ninguém foi liberado.', 'ruim'); return 'As flores chegaram. Mas o clima no escritório ficou pesado pelo resto da semana.'; } },
+      ] }),
+    briga: (pres) => {
+      const m = pres.filter(x => !x.novo && x.stress >= 60).sort((a, b) => b.stress - a.stress)[0];
+      const outros = pres.filter(x => x !== m && !x.novo);
+      const alvo = S.cliente < 55 || !outros.length || rand() < 0.5 ? 'raimundo' : pick(outros).id;
+      const nomeAlvo = alvo === 'raimundo' ? 'o Sr. Raimundo' : byId(alvo).nome;
+      return { quem: m.id, tipo: 'ruim', titulo: 'Briga no escritório', drama: { id: 'briga', quem: m.id, alvo },
+        texto: `Eu perdi a cabeça com ${nomeAlvo}. Eu sei. Mas eu não aguentava mais.`,
+        nota: 'Estresse acumulado vira conflito. A gestão de pessoas (RH) existe para agir antes de explodir.',
+        opcoes: [
+          { rotulo: 'Mediação com a Juliana (RH)', fn: () => {
+            m.stress = clamp(m.stress - 20, 0, 100); if (alvo !== 'raimundo') { const o = byId(alvo); o.stress = clamp(o.stress - 10, 0, 100); }
+            aplicar({ moral: 2, progresso: -1, cliente: alvo === 'raimundo' ? -3 : 0 }); logar(`🥊 Briga entre ${m.nome} e ${nomeAlvo}, mediada pelo RH.`, 'ruim');
+            return 'Uma conversa longa e difícil. Houve pedidos de desculpa, e o motivo real (a sobrecarga) foi finalmente dito em voz alta.';
+          } },
+          { rotulo: 'Demitir por justa causa', fn: () => perderMembro(m, `demitid${m.g} depois da briga`) },
+          { rotulo: 'Advertência por escrito', fn: () => { m.stress = clamp(m.stress + 8, 0, 100); aplicar({ moral: -5 }); logar(`🥊 ${m.nome} levou advertência depois da briga.`, 'ruim'); return 'Advertência assinada. A briga acabou, mas a causa continua lá.'; } },
+        ] };
+    },
+    intriga: (pres, devs) => {
+      const [a, b] = shuffle(devs.slice()).slice(0, 2);
+      return { quem: b.id, tipo: 'ruim', titulo: 'Intriga na equipe', drama: { id: 'intriga', quem: a.id, alvo: b.id },
+        texto: `Estão dizendo que eu levo o crédito pelo trabalho dos outros. Foi ${a.nome} que começou, eu ouvi.`,
+        nota: 'Conflito ignorado não some: vira falta de comunicação, e falta de comunicação vira defeito.',
+        opcoes: [
+          { rotulo: 'Conversa franca com os dois', fn: () => { [a, b].forEach(x => { x.stress = clamp(x.stress - 8, 0, 100); }); aplicar({ moral: 3, progresso: -1 }); logar(`🗣️ Intriga entre ${a.nome} e ${b.nome} resolvida na conversa.`); return 'Foi desconfortável, mas os dois colocaram tudo na mesa. Combinaram dividir os créditos das próximas demos.'; } },
+          { rotulo: 'Fingir que não viu', fn: () => { aplicar({ moral: -6, qualidade: -3 }); logar(`🗣️ Intriga entre ${a.nome} e ${b.nome} ignorada.`, 'ruim'); return `A fofoca cresceu. ${a.nome} e ${b.nome} pararam de revisar o código um do outro.`; } },
+        ] };
+    },
+  };
+  function sortearDrama(pres) {
+    if (S.semana < 3 || rand() >= 0.18 * Math.min(1.2, S.dif.eventos)) return null;
+    const devs = pres.filter(m => !m.qa && !m.novo), nunca = (id) => !S.flags['drama_' + id], ops = [];
+    if (nunca('tempestade')) ops.push('tempestade');
+    if (nunca('acidente') && S.semana >= 4 && devs.length >= 2) ops.push('acidente');
+    if (nunca('funeral') && S.semana >= 5) ops.push('funeral');
+    if (nunca('briga') && pres.some(m => !m.novo && m.stress >= 60)) ops.push('briga');
+    if (nunca('intriga') && devs.length >= 2 && S.moral < 75) ops.push('intriga');
+    if (!ops.length) return null;
+    const id = pick(ops); S.flags['drama_' + id] = true;
+    return DRAMAS[id](pres, devs);
+  }
+
   // ---------- imprevistos (dependem do estado) ----------
   function sortearEvento() {
     if (S.semana === 1) return null;
@@ -187,7 +266,7 @@ const Jogo = (() => {
     for (const m of pres) {
       if (m.stress > 75) {
         let p = (m.stress - 65) / 90 * S.dif.eventos; if (S.up.carreira) p /= 2;
-        if (rand() < p) return { quem: m.id, tipo: 'ruim', titulo: 'Pedido de demissão', texto: 'Não aguento mais esse ritmo. Estou saindo.',
+        if (rand() < p) return { quem: m.id, tipo: 'ruim', titulo: 'Pedido de demissão', texto: 'Não aguento mais esse ritmo. Estou saindo.', drama: { id: 'demissao', quem: m.id },
           nota: 'Estresse alto por vários dias aumenta a chance de alguém pedir demissão.',
           opcoes: [{ rotulo: 'Entendi...', fn: () => perderMembro(m, 'esgotamento') }] };
       }
@@ -196,7 +275,7 @@ const Jogo = (() => {
       const alvos = pres.filter(m => !m.novo);
       if (alvos.length) {
         const m = pick(alvos);
-        return { quem: m.id, tipo: 'ruim', titulo: 'Proposta de outra empresa',
+        return { quem: m.id, tipo: 'ruim', titulo: 'Proposta de outra empresa', drama: { id: 'proposta', quem: m.id },
           texto: 'Recebi uma proposta de um banco digital. Pagam mais e o clima lá é melhor...',
           nota: 'Moral baixo deixa a equipe aberta a propostas de fora.',
           opcoes: [
@@ -205,10 +284,12 @@ const Jogo = (() => {
           ] };
       }
     }
+    const drama = sortearDrama(pres);
+    if (drama) return drama;
     for (const m of pres) {
       if (rand() < clamp((m.stress - 35) / 180, 0, 0.35) * S.dif.eventos) {
         const n = m.stress > 80 ? 2 : 1;
-        return { quem: m.id, tipo: 'ruim', titulo: 'Atestado médico',
+        return { quem: m.id, tipo: 'ruim', titulo: 'Atestado médico', drama: { id: 'atestado', quem: m.id, n },
           texto: `Acordei péssim${m.g}${m.stress > 80 ? '... acho que é esgotamento' : ''}. Vou ficar fora ${n === 1 ? 'por 2 dias' : 'por 4 dias'}.`,
           nota: 'Quanto maior o estresse, maior a chance de afastamento.',
           opcoes: [{ rotulo: 'Melhoras!', fn: () => {
@@ -219,7 +300,7 @@ const Jogo = (() => {
       }
     }
     if (S.fase === 3 && rand() < (100 - S.qualidade) / 130 * S.dif.eventos) {
-      return { quem: 'tiao', tipo: 'ruim', titulo: 'Bug em produção!', texto: 'O carrinho está cobrando o frete duas vezes na versão que está no ar!',
+      return { quem: 'tiao', tipo: 'ruim', titulo: 'Bug em produção!', drama: { id: 'bug' }, texto: 'O carrinho está cobrando o frete duas vezes na versão que está no ar!',
         nota: 'Quanto menor a qualidade, mais defeitos escapam para produção.',
         opcoes: [{ rotulo: S.up.gco ? 'Fazer rollback' : 'Corrigir às pressas', fn: () => {
           if (S.up.gco) { aplicar({ cliente: -2 }); logar('↩️ Rollback em 10 minutos (GCO).'); return 'Com a Gerência de Configuração, a versão anterior estável voltou ao ar em 10 minutos.'; }

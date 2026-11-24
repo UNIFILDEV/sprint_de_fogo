@@ -14,15 +14,31 @@
 
 // cena   → quadro ilustrado e animado (js/motor/ilustracoes.js)
 // trilha → faixa de cinema que entra com crossfade (js/motor/audio.js) · sfx → efeito de cena
+// Falas sem "cena" aparecem no modo palco (retratos grandes entrando pelos lados).
 const PROLOGO = [
+  // Ato 1 · a noite da queda
   { quem: null, cena: 'cidade', trilha: 'noite', sfx: 'relogioCena', texto: 'Black Friday do ano passado. Meia-noite em ponto.' },
   { quem: null, cena: 'multidao', trilha: 'agitacao', sfx: 'multidao', texto: 'Milhões de pessoas entram no site da Casas X ao mesmo tempo...' },
-  { quem: null, cena: 'servidor', trilha: 'queda', acao: 'queda', texto: '...e o sistema cai. Por nove horas.' },
-  { quem: null, cena: 'manchete', trilha: 'queda', sfx: 'jornal', texto: 'No dia seguinte, a notícia estava em todo lugar.' },
-  { quem: 'raimundo', cena: 'reuniao', trilha: 'tensao', texto: 'Nove horas fora do ar! Na maior data de vendas do ano!' },
-  { quem: 'raimundo', cena: 'reuniao', trilha: 'tensao', texto: 'Já prometi ao mercado: em 5 semanas, 30 dias de trabalho, teremos um app novo. E ele NÃO vai cair.' },
-  { quem: 'helio', cena: 'equipe', trilha: 'esperanca', texto: 'O problema não foi só o servidor. Ninguém sabia direito os requisitos, ninguém media nada e tudo dependia de duas ou três pessoas.' },
-  { quem: 'helio', cena: 'equipe', trilha: 'esperanca', texto: 'Você vai gerenciar esse projeto. E lembre: processo não é burocracia. É o que impede o incêndio.' },
+  { quem: null, cena: 'servidor', trilha: 'queda', acao: 'queda', texto: '...e o sistema cai.' },
+  { quem: null, cena: 'madrugada', trilha: 'queda', texto: '03h17. O escritório inteiro acordado, à luz dos alertas vermelhos.' },
+  { quem: 'ana', cena: 'madrugada', texto: 'Quem mexeu no servidor de pagamentos?! Não tem NADA documentado!' },
+  { quem: 'diego', cena: 'madrugada', texto: 'Eu só subi uma correçãozinha... eu acho. Qual versão está no ar?' },
+  { quem: 'carla', cena: 'madrugada', texto: 'Eu avisei que isso não tinha sido testado. Eu AVISEI.' },
+  { quem: null, cena: 'madrugada', texto: 'Nove horas fora do ar. Do lado de fora, só o Seu Osvaldo, da portaria, passando café para quem ficou.' },
+  // Ato 2 · a conta chega
+  { quem: null, cena: 'manchete', trilha: 'tensao', sfx: 'jornal', texto: 'No dia seguinte, a notícia estava em todo lugar.' },
+  { quem: 'raimundo', cena: 'reuniao', texto: 'Nove horas fora do ar! Na maior data de vendas do ano! Sabe quanto isso custou?!' },
+  { quem: 'raimundo', cena: 'reuniao', texto: 'Já prometi ao mercado: em 5 semanas, 30 dias de trabalho, teremos um app novo. E ele NÃO vai cair.' },
+  // Ato 3 · você chega
+  { quem: null, cena: 'chegada', trilha: 'esperanca', texto: 'Um ano depois. Primeiro dia de um novo gerente de projetos na Casas X.' },
+  { quem: null, cena: 'chegada', texto: 'Você.' },
+  { quem: 'helio', texto: 'Bem-vindo! Sou o Hélio, consultor de processos. Deixa eu te apresentar o time.' },
+  { quem: 'ana', texto: 'Ana, back-end. Fui eu que fiquei acordada até as nove da manhã naquele dia. Não quero repetir.' },
+  { quem: 'diego', texto: 'Diego, mobile. E sim, eu sou o da "correçãozinha". Aprendi a lição... acho.' },
+  { quem: 'bruno', texto: 'Bruno! Júnior, mas aprendo rápido. É meu primeiro projeto grande!' },
+  { quem: 'carla', texto: 'Carla, testes. Se ninguém me escutar desta vez, eu juro que mudo de profissão.' },
+  { quem: 'helio', cena: 'equipe', texto: 'O problema não foi só o servidor. Ninguém sabia direito os requisitos, ninguém media nada e tudo dependia de duas ou três pessoas.' },
+  { quem: 'helio', cena: 'equipe', texto: 'E lembre: processo não é burocracia. É o que impede o incêndio.' },
   { quem: null, cena: 'calendario', trilha: 'titulo', acao: 'sino', texto: 'Faltam 30 dias de trabalho para a Black Friday.' },
 ];
 
@@ -33,12 +49,25 @@ const CENAS = [
     { quem: 'ana', texto: 'Antes de sair programando, a gente precisa entender o que é prioridade, né?' },
     { quem: 'helio', texto: 'Exato. A cada 2 dias tem um imprevisto, duas ações e uma decisão. Boas práticas viram Pontos de Maturidade.' },
   ] },
+  { id: 'previsao', quando: s => s.semana === 2, falas: [
+    { quem: null, cena: 'jornaltv', sfx: 'jornal', texto: 'Na TV da copa, o jornal do meio-dia.' },
+    { quem: null, cena: 'jornaltv', texto: '"A meteorologia alerta: o El Niño deve trazer tempestades fortes à região nas próximas semanas."' },
+    { quem: 'tiao', texto: 'Tempestade e prédio velho... Vou conferir o nobreak. E alguém aqui faz backup do código, né?' },
+    { quem: 'diego', texto: '...backup tipo... salvar o arquivo?' },
+  ] },
   { id: 'cafe', quando: s => s.semana === 3 && Jogo.presente(Jogo.byId('bruno')), falas: [
     { quem: 'bruno', texto: 'Ei, chefe... posso falar uma coisa rapidinho?' },
     { quem: 'bruno', texto: 'Às vezes eu não sei se o que estou fazendo é mesmo o que a Marina quer.' },
   ], escolha: { opcoes: [
     { rotulo: 'Vamos combinar validações com ela', ef: { clareza: 4 }, resposta: { quem: 'bruno', texto: 'Valeu! Assim eu fico bem mais seguro.' } },
     { rotulo: 'Faz do jeito que achar melhor', ef: { clareza: -3 }, resposta: { quem: 'bruno', texto: '...tá bom. Vou tentar adivinhar, então.' } },
+  ] } },
+  { id: 'aniversario', quando: s => s.semana === 4 && Jogo.presente(Jogo.byId('bruno')), falas: [
+    { quem: 'carla', texto: 'Psiu! Hoje é aniversário do Bruno. Ele acha que ninguém lembrou.' },
+    { quem: 'bruno', texto: '...ninguém lembrou mesmo. Tudo bem. Projeto apertado, né.' },
+  ], escolha: { opcoes: [
+    { rotulo: 'Parar 15 minutos para um bolo', ef: { moral: 5, progresso: -1, stress_bruno: -10 }, resposta: { quem: 'bruno', pose: 'bravo', texto: 'Vocês... sério?! Ninguém nunca fez isso por mim num trabalho. Valeu, gente!' } },
+    { rotulo: 'Parabéns rápido e de volta ao código', ef: { moral: -2 }, resposta: { quem: 'bruno', texto: 'Valeu, chefe. Vou voltar pro meu bug.' } },
   ] } },
   { id: 'fim-fase1', quando: s => s.semana === 5, falas: [
     { quem: 'raimundo', texto: 'Já passou um terço do prazo. Quero ver resultado, não reunião!' },
@@ -66,6 +95,13 @@ const CENAS = [
     { quem: 'tiao', texto: 'Começou a reta final. Montei a "sala de guerra" para a Black Friday.' },
     { quem: 'carla', texto: 'E eu montei a lista de testes. Ela é... grande.' },
     { quem: 'helio', texto: 'Agora tudo o que foi feito antes vai cobrar a conta. Para o bem ou para o mal.' },
+  ] },
+  { id: 'madrugada-sincera', quando: s => s.semana === 12 && Jogo.presente(Jogo.byId('ana')) && Jogo.presente(Jogo.byId('diego')), falas: [
+    { quem: null, cena: 'madrugada', trilha: 'noite', texto: '23h40. Só duas telas ainda acesas no escritório.' },
+    { quem: 'diego', texto: 'Ana... sobre o ano passado. Eu faço piada com a "correçãozinha", mas até hoje eu sonho com aquela noite.' },
+    { quem: 'ana', texto: 'Eu sei, Diego. Todo mundo sabe. O erro não foi seu: foi de um processo que deixava qualquer um subir qualquer coisa.' },
+    { quem: 'diego', texto: 'Desta vez vai ser diferente.' },
+    { quem: 'ana', texto: 'Vai. Agora vai dormir. Gente cansada é que derruba servidor.' },
   ] },
   { id: 'vespera', quando: s => s.semana === 15, falas: s => [
     { quem: 'raimundo', texto: 'Últimos dois dias. A imprensa inteira vai estar de olho no nosso app.' },
@@ -99,6 +135,65 @@ const CENAS = [
     { rotulo: 'Aguenta só mais um pouco', ef: { moral: -3 }, resposta: { quem: 'juliana', texto: 'Hum... isso costuma terminar em atestado.' } },
   ] } },
 ];
+
+// Cutscenes dos imprevistos (dramas): tocam antes da tela de decisão do imprevisto.
+// Cada função recebe ev.drama ({ id, quem?, alvo?, n? }) e devolve a lista de falas.
+const nomeDe = (id) => (Jogo.byId(id) || PERSONAGENS[id] || { nome: id }).nome;
+const DRAMAS_CENA = {
+  atestado: (d) => [
+    { quem: null, cena: 'atestado:' + d.quem, trilha: 'melancolia', sfx: 'celular', texto: '06h12. O celular vibra no escuro.' },
+    { quem: d.quem, cena: 'atestado:' + d.quem, texto: d.n > 1 ? 'Eu tentei levantar... e o corpo não obedeceu. Acho que eu passei do limite.' : 'Febre de 39 graus. Juro que eu queria estar aí.' },
+  ],
+  demissao: (d) => [
+    { quem: null, cena: 'despedida:' + d.quem, trilha: 'melancolia', texto: `Fim do expediente. ${nomeDe(d.quem)} esvazia a gaveta em silêncio.` },
+    { quem: null, cena: 'despedida:' + d.quem, texto: 'Uma caneca, um post-it com uma senha antiga, a foto da equipe no último churrasco.' },
+    { quem: d.quem, cena: 'despedida:' + d.quem, texto: 'Não é nada pessoal. Eu só... não consigo mais.' },
+  ],
+  proposta: (d) => [
+    { quem: null, sfx: 'celular', texto: `Hora do almoço. Uma notificação acende a tela do celular de ${nomeDe(d.quem)}.` },
+    { quem: d.quem, texto: '"Salário 30% maior, trabalho remoto e nenhuma Black Friday." Difícil dizer não...' },
+  ],
+  bug: () => [
+    { quem: null, cena: 'servidor', trilha: 'queda', sfx: 'alerta', texto: '02h47. O telefone do plantão toca.' },
+    { quem: 'tiao', cena: 'servidor', texto: 'O SAC está lotado. Cliente reclamando que pagou o frete duas vezes!' },
+  ],
+  tempestade: () => [
+    { quem: null, cena: 'tempestade', trilha: 'tempestade', sfx: 'trovao', texto: '15h40. O céu ficou preto como se fosse noite.' },
+    { quem: 'tiao', cena: 'tempestade', texto: 'É a frente fria do El Niño. A Defesa Civil fala em rajadas de 90 km/h.' },
+    { quem: null, cena: 'apagao', acao: 'apagao', texto: 'Um estalo. Um zumbido. E então... escuridão.' },
+    { quem: ['ana', 'diego', 'bruno'].find(id => Jogo.presente(Jogo.byId(id))) || 'tiao', cena: 'apagao', texto: 'NÃO! Eu não tinha feito commit!' },
+  ],
+  acidente: (d) => [
+    { quem: null, cena: 'acidente:' + d.quem, trilha: 'melancolia', sfx: 'chuva', texto: `22h48. Chuva forte. ${nomeDe(d.quem)} volta para casa depois de mais um dia longo.` },
+    { quem: null, cena: 'acidente:' + d.quem, acao: 'batida', texto: 'Um farol na contramão. Uma freada. Barulho de vidro.' },
+    { quem: null, cena: 'hospital:' + d.quem, sfx: 'ambulancia', texto: 'Na manhã seguinte, o grupo da equipe recebe uma foto do hospital.' },
+    { quem: d.quem, cena: 'hospital:' + d.quem, texto: 'Tô bem, gente. Braço quebrado e um susto enorme. Desculpa deixar vocês na mão.' },
+  ],
+  funeral: () => [
+    { quem: null, cena: 'portaria', trilha: 'melancolia', texto: 'Segunda-feira. A cadeira da portaria estava vazia.' },
+    { quem: null, cena: 'portaria', texto: 'Seu Osvaldo trabalhou 31 anos na Casas X. Sabia o nome de cada pessoa do prédio.' },
+    { quem: 'ana', cena: 'portaria', texto: 'Na noite da queda, foi ele que trouxe pão e café para a gente às cinco da manhã.' },
+    { quem: null, cena: 'funeral', sfx: 'sinoFunebre', texto: 'Ele partiu no domingo, dormindo. O coração.' },
+    { quem: 'juliana', cena: 'funeral', texto: 'O velório é hoje à tarde. Eu queria que a gente pudesse ir.' },
+  ],
+  briga: (d) => {
+    const chefe = d.alvo === 'raimundo';
+    return [
+      { quem: d.alvo, trilha: 'conflito', pose: 'bravo', texto: chefe ? 'Mais um atraso?! Eu pago salário para quê, para ver vocês tomando café?' : `${nomeDe(d.quem)}, você mexeu de novo no meu código sem avisar! Quebrou tudo!` },
+      { quem: d.quem, pose: 'bravo', texto: chefe ? 'Café?! Eu não durmo direito há dias! Eu MORO nesse escritório!' : 'Se você tivesse documentado, eu não precisava adivinhar!' },
+      { quem: d.alvo, pose: 'bravo', texto: chefe ? 'Então talvez este não seja o lugar para você.' : 'Repete isso. Repete na minha cara.' },
+      { quem: null, cena: `briga:${d.quem}:${d.alvo}`, acao: 'briga', texto: 'E então... aconteceu.' },
+      { quem: null, cena: `briga:${d.quem}:${d.alvo}`, texto: 'Um empurrão, uma cadeira no chão, café voando. A sala inteira congelou.' },
+      { quem: 'juliana', cena: `briga:${d.quem}:${d.alvo}`, texto: 'CHEGA! Os dois. Na minha sala. AGORA.' },
+    ];
+  },
+  intriga: (d) => [
+    { quem: null, cena: `intriga:${d.quem}:${d.alvo}`, trilha: 'tensao', sfx: 'cochicho', texto: 'Copa do escritório, dez da manhã. Conversa baixa perto da máquina de café.' },
+    { quem: d.quem, cena: `intriga:${d.quem}:${d.alvo}`, texto: `Vocês viram? Na demo quem apareceu foi ${nomeDe(d.alvo)}. Mas o trabalho pesado fui eu que fiz...` },
+    { quem: null, cena: `intriga:${d.quem}:${d.alvo}`, texto: `O que ninguém percebeu: ${nomeDe(d.alvo)} estava logo atrás da porta.` },
+    { quem: d.alvo, cena: `intriga:${d.quem}:${d.alvo}`, texto: 'Interessante. Então é isso que falam de mim pelas costas.' },
+  ],
+};
 
 // Epílogo: poucas falas antes da tela final, conforme o resultado
 const EPILOGO = {
