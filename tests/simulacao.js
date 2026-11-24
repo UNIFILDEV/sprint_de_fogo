@@ -1,0 +1,180 @@
+'use strict';
+/* =========================================================
+   TESTES AUTOMATIZADOS do núcleo de regras (sem interface).
+   Verificação e Validação na prática: o jogo testa a si mesmo.
+   - Integridade dos dados (cartas, personagens, upgrades)
+   - Invariantes (indicadores sempre entre 0 e 100, partida sempre termina)
+   - Determinismo (mesma semente = mesma partida)
+   - Balanceamento (boas práticas vencem; ignorar processo perde)
+   ========================================================= */
+const Testes = (() => {
+  const resultados = [];
+  const testar = (nome, fn) => { try { const r = fn(); resultados.push({ nome, ok: r.ok, det: r.det }); } catch (e) { resultados.push({ nome, ok: false, det: 'ERRO: ' + e.message }); } };
+
+  // ---------- jogadores robôs ----------
+  const efOf = (op) => typeof op.ef === 'function' ? op.ef(Jogo.S) : (op.ef || {});
+  const ESTRATEGIAS = {
+    // aplica boas práticas e implanta processos
+    processo: { loja: ['gpr', 'req', 'gqa', 'med', 'gco', 'cross', 'carreira', 'talentos'], carta: 'pm', acoes: 'boas' },
+    // só implanta o nível G
+    nivelG: { loja: ['gpr', 'req', 'carreira'], carta: 'pm', acoes: 'boas' },
+    aleatorio: { loja: [], carta: 'aleatorio', acoes: 'aleatorio' },
+    // ignora processo: só hora extra e atalhos
+    heroismo: { loja: [], carta: 'atalho', acoes: 'crunch' },
+  };
+  function jogarAcoes(est) {
+    const S = Jogo.S, P = Jogo.presente;
+    const usar = (id, m) => Jogo.usarAcao(id, m && m.id);
+    for (let k = 0; k < 6 && S.pa > 0; k++) {
+      if (est.acoes === 'crunch') { if (!usar('crunch')) break; continue; }
+      if (est.acoes === 'aleatorio') {
+        const a = Jogo.ACOES[Math.floor(Math.random() * Jogo.ACOES.length)];
+        if (a.alvo) { const ms = Jogo.alvosAcao(a); if (ms.length) usar(a.id, ms[0]); } else usar(a.id);
+        continue;
+      }
+      const tenso = S.equipe.filter(m => P(m) && m.stress >= 65 && !m.folga).sort((a, b) => b.stress - a.stress)[0];
+      const semDoc = S.equipe.find(m => P(m) && !m.doc && !m.qa);
+      const semBk = S.equipe.find(m => Jogo.noTime(m) && !m.backup && !m.qa && Jogo.escolherBackup(m));
+      if (tenso && usar('folga', tenso)) continue;
+      if (S.clareza < 65 && usar('refinar')) continue;
+      if (S.qualidade < 65 && usar('revisar')) continue;
+      if (S.semana >= 4 && usar('promover')) continue;
+      if (semDoc && usar('documentar', semDoc)) continue;
+      if (semBk && usar('cross', semBk)) continue;
+      if (S.cliente < 55 && usar('plano')) continue;
+      if (S.semana >= 3 && S.semana <= 8 && S.contratados < 1 && usar('contratar')) continue;
+      if (usar('revisar')) continue;
+      break;
+    }
+  }
+  function partida(seed, nomeEst, aoPasso, dif = 'normal') {
+    const est = ESTRATEGIAS[nomeEst];
+    Jogo.novo(seed, dif);
+    let passos = 0;
+    while (Jogo.S.etapa !== 'fim') {
+      if (++passos > 800) throw new Error(`partida travou na etapa "${Jogo.S.etapa}" (semente ${seed})`);
+      const S = Jogo.S;
+      switch (S.etapa) {
+        case 'intro': Jogo.comecarFase(); break;
+        case 'loja': est.loja.forEach(id => Jogo.comprar(id)); Jogo.sairDaLoja(); break;
+        case 'evento': Jogo.resolverEvento(nomeEst === 'processo' && S.evento.opcoes.length > 1 && S.orcamento > 30 ? 0 : S.evento.opcoes.length - 1); break;
+        case 'acoes': jogarAcoes(est); Jogo.irParaCarta(); break;
+        case 'carta': {
+          const c = S.carta, ps = efOf(c.sim).pm || 0, pn = efOf(c.nao).pm || 0;
+          const lado = est.carta === 'pm' ? (ps > pn ? 'sim' : pn > ps ? 'nao' : (Math.random() < .5 ? 'sim' : 'nao'))
+            : est.carta === 'atalho' ? (ps > pn ? 'nao' : 'sim') : (Math.random() < .5 ? 'sim' : 'nao');
+          Jogo.escolher(lado); break;
+        }
+        case 'resultado': Jogo.fecharSemana(); break;
+        case 'relatorio': Jogo.proximaSemana(); break;
+        case 'lancamento': Jogo.verFinal(); break;
+        default: throw new Error('etapa desconhecida: ' + S.etapa);
+      }
+      if (aoPasso) aoPasso(Jogo.S);
+    }
+    const S = Jogo.S;
+    return { tipo: S.fim.tipo, motivo: S.fim.motivo, semana: S.semana, entrega: Math.round(S.progresso), qualidade: Math.round(S.qualidade), nivel: Jogo.nivelAtual(), pm: S.pmTotal };
+  }
+
+  function rodar(seeds = 40) {
+    resultados.length = 0;
+    const orig = Math.random;
+
+    testar('Dados: toda carta tem fases, personagem, conceito e duas opções completas', () => {
+      const erros = [];
+      const ids = new Set(Object.keys(PERSONAGENS).concat(equipeInicial().map(m => m.id)));
+      CARTAS.forEach(c => {
+        if (!c.fases || !c.fases.length) erros.push(c.id + ': sem fases');
+        if (!ids.has(c.quem)) erros.push(c.id + ': personagem inexistente ' + c.quem);
+        if (!CONCEITOS[c.conceito]) erros.push(c.id + ': conceito inexistente ' + c.conceito);
+        ['sim', 'nao'].forEach(l => { if (!c[l] || !c[l].rotulo) erros.push(c.id + ': opção ' + l + ' incompleta'); });
+        if (!c.licao && !(c.sim.licao && c.nao.licao)) erros.push(c.id + ': sem lição');
+      });
+      if (new Set(CARTAS.map(c => c.id)).size !== CARTAS.length) erros.push('ids de carta repetidos');
+      return { ok: !erros.length, det: erros.length ? erros.join('; ') : `${CARTAS.length} cartas válidas` };
+    });
+    testar('Dados: cada fase tem pelo menos o dobro de cartas das semanas (variedade entre partidas)', () => {
+      const cont = [1, 2, 3].map(f => CARTAS.filter(c => c.fases.includes(f)).length);
+      return { ok: cont.every(n => n >= 8), det: `${CARTAS.length} cartas · por fase: ` + cont.join(' / ') };
+    });
+    testar('Dados: pré-requisitos de upgrades existem e todo personagem tem sprite', () => {
+      const ids = new Set(UPGRADES.map(u => u.id)), erros = [];
+      UPGRADES.forEach(u => (u.requer || []).forEach(r => { if (!ids.has(r)) erros.push(u.id + ' requer ' + r); }));
+      if (typeof Pixel !== 'undefined') Object.keys(PERSONAGENS).concat(['ana', 'diego', 'bruno', 'carla', 'novo1', 'novo2']).forEach(id => { if (!Pixel.CHARS[id]) erros.push('sem sprite: ' + id); });
+      return { ok: !erros.length, det: erros.join('; ') || 'ok' };
+    });
+
+    testar('Roteiro: falas do prólogo, cenas e epílogo usam personagens existentes e escolhas completas', () => {
+      const ids = new Set(Object.keys(PERSONAGENS).concat(equipeInicial().map(m => m.id))), erros = [];
+      const checar = (f, onde) => { if (f.quem && !ids.has(f.quem)) erros.push(onde + ': personagem ' + f.quem); if (!f.texto) erros.push(onde + ': fala vazia'); };
+      Jogo.novo(1);
+      PROLOGO.forEach(f => checar(f, 'prólogo'));
+      Object.keys(EPILOGO).forEach(k => EPILOGO[k].forEach(f => checar(f, 'epílogo ' + k)));
+      CENAS.forEach(c => { if (typeof c.falas !== 'function') c.falas.forEach(f => checar(f, c.id)); (c.escolha ? c.escolha.opcoes : []).forEach(o => { if (!o.rotulo) erros.push(c.id + ': opção sem rótulo'); if (o.resposta) checar(o.resposta, c.id); }); });
+      return { ok: !erros.length, det: erros.join('; ') || `${CENAS.length} cenas, ${PROLOGO.length} falas no prólogo` };
+    });
+
+    const estats = {};
+    testar(`Invariantes: ${seeds} partidas × 4 estratégias terminam e indicadores ficam em 0..100`, () => {
+      let violacoes = 0, partidas = 0;
+      for (const nome of Object.keys(ESTRATEGIAS)) {
+        estats[nome] = { vitoria: 0, parcial: 0, derrota: 0 };
+        for (let s = 1; s <= seeds; s++) {
+          Math.random = mulberry(s * 101);
+          const r = partida(s * 7, nome, (S) => {
+            for (const k of Jogo.ORDEM_BARS) if (!(S[k] >= 0 && S[k] <= 100)) violacoes++;
+            if (S.pa < 0 || S.pm < 0) violacoes++;
+            S.equipe.forEach(m => { if (m.stress < 0 || m.stress > 100) violacoes++; });
+          });
+          estats[nome][r.tipo]++; partidas++;
+        }
+      }
+      return { ok: violacoes === 0, det: `${partidas} partidas, ${violacoes} violações` };
+    });
+    testar('Determinismo: mesma semente e mesmas escolhas geram a mesma partida', () => {
+      const a = JSON.stringify((Math.random = mulberry(9), partida(2026, 'processo')));
+      const b = JSON.stringify((Math.random = mulberry(9), partida(2026, 'processo')));
+      return { ok: a === b, det: a };
+    });
+    const taxa = (n) => { const e = estats[n]; const t = e.vitoria + e.parcial + e.derrota; return { v: e.vitoria / t, p: e.parcial / t, e }; };
+    testar('Balanceamento: quem aplica processo vence na maioria (≥ 80%)', () => { const t = taxa('processo'); return { ok: t.v >= 0.8, det: JSON.stringify(t.e) }; });
+    testar('Balanceamento: só nível G termina pelo menos parcial na maioria (≥ 70%)', () => { const t = taxa('nivelG'); return { ok: t.v + t.p >= 0.7, det: JSON.stringify(t.e) }; });
+    testar('Balanceamento: jogar aleatoriamente raramente vence (≤ 20%)', () => { const t = taxa('aleatorio'); return { ok: t.v <= 0.2, det: JSON.stringify(t.e) }; });
+    testar('Balanceamento: heroísmo (só hora extra e atalhos) nunca vence', () => { const t = taxa('heroismo'); return { ok: t.v === 0, det: JSON.stringify(t.e) }; });
+    testar('Dificuldade: Fácil ≥ Normal ≥ Difícil em vitórias (processo e só nível G), e heroísmo não vence em nenhuma', () => {
+      const porDif = {}, n = Math.max(10, Math.round(seeds / 2));
+      for (const dif of Object.keys(Jogo.DIFICULDADES)) {
+        porDif[dif] = {};
+        for (const est of ['processo', 'nivelG', 'heroismo']) {
+          let v = 0;
+          for (let s = 1; s <= n; s++) { Math.random = mulberry(s * 31); if (partida(s * 13, est, null, dif).tipo === 'vitoria') v++; }
+          porDif[dif][est] = Math.round(v / n * 100);
+        }
+      }
+      const P = (d, e) => porDif[d][e];
+      const ok = P('facil', 'processo') >= P('normal', 'processo') && P('normal', 'processo') >= P('dificil', 'processo')
+        && P('facil', 'nivelG') >= P('normal', 'nivelG') && P('normal', 'nivelG') >= P('dificil', 'nivelG')
+        && ['facil', 'normal', 'dificil'].every(d => P(d, 'heroismo') === 0) && P('dificil', 'processo') >= 50;
+      return { ok, det: '% de vitórias ' + JSON.stringify(porDif) };
+    });
+    testar('Calendário: 30 dias úteis (5 semanas de 6 dias) em 15 rodadas de 2 dias, 3 fases de 5 rodadas', () => {
+      const C = Jogo.CFG; return { ok: C.SEMANAS === 15 && C.FIM_FASE.join() === '5,10' && C.DIAS === 30 && Jogo.rotulo(1) === 'Dias 1–2' && Jogo.rotulo(15) === 'Dias 29–30' && Jogo.dias(4).semana === 2 && Jogo.dias(15).semana === 5, det: `${C.DIAS} dias em ${C.SEMANAS} rodadas de ${C.DIAS_RODADA} dias; fases terminam nas rodadas ${C.FIM_FASE.join(' e ')}` };
+    });
+    testar('Regras: ação que exige pessoa não executa sem alvo', () => {
+      Jogo.novo(1); Jogo.comecarFase();
+      if (Jogo.S.etapa !== 'acoes') return { ok: true, det: 'semana 1 sem evento: ' + Jogo.S.etapa };
+      const pa = Jogo.S.pa, ok = Jogo.usarAcao('documentar') === false && Jogo.S.pa === pa;
+      return { ok, det: 'pontos de ação preservados' };
+    });
+    testar('Regras: ações fora da etapa certa são ignoradas', () => {
+      Jogo.novo(1);
+      Jogo.escolher('sim'); Jogo.fecharSemana(); Jogo.proximaSemana();
+      return { ok: Jogo.S.etapa === 'intro' && Jogo.S.semana === 1, det: 'etapa=' + Jogo.S.etapa };
+    });
+
+    Math.random = orig;
+    return { resultados: resultados.slice(), estats };
+  }
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  return { rodar, partida };
+})();

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sprint de Fogo · Testes</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #fdf1dc; color: #2a1d10; margin: 0; padding: 24px 16px; }
+    main { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; } p { color: #7a6650; }
+    li { list-style: none; padding: 10px 12px; margin: 6px 0; border: 2px solid #1a1220; border-radius: 10px; background: #fff; }
+    li.ok { background: #d4f7e6; } li.falha { background: #ffd9dd; }
+    li small { display: block; color: #555; margin-top: 4px; word-break: break-word; }
+    ul { padding: 0; }
+    .resumo { font-size: 20px; font-weight: 700; }
+    button { font: inherit; padding: 8px 16px; border: 2px solid #1a1220; border-radius: 10px; background: #ffc24a; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🧪 Testes automatizados do núcleo</h1>
+    <p>Roda o jogo sem interface, com jogadores robôs, para verificar dados, regras, invariantes e balanceamento.</p>
+    <button id="rodar">Rodar novamente</button>
+    <p class="resumo" id="resumo">Rodando…</p>
+    <ul id="lista"></ul>
+  </main>
+  <script src="../js/dados/conteudo.js"></script>
+  <script src="../js/dados/cenas.js"></script>
+  <script src="../js/nucleo/eventos.js"></script>
+  <script src="../js/nucleo/regras.js"></script>
+  <script src="../js/motor/pixel.js"></script>
+  <script src="simulacao.js"></script>
+  <script>
+    function executar() {
+      const t0 = performance.now();
+      const { resultados } = Testes.rodar(40);
+      const ok = resultados.filter(r => r.ok).length;
+      document.getElementById('resumo').textContent = `${ok}/${resultados.length} testes passaram em ${Math.round(performance.now() - t0)} ms ${ok === resultados.length ? '✅' : '❌'}`;
+      document.getElementById('lista').innerHTML = resultados.map(r => `<li class="${r.ok ? 'ok' : 'falha'}">${r.ok ? '✔' : '✘'} ${r.nome}<small>${r.det || ''}</small></li>`).join('');
+      window.RESULTADO = { ok, total: resultados.length, resultados };
+    }
+    document.getElementById('rodar').onclick = () => setTimeout(executar, 10);
+    setTimeout(executar, 50);
+  </script>
+</body>
+</html>

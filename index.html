@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sprint de Fogo: Deploy ou Morra</title>
+  <meta name="description" content="Jogo educativo sobre MR-MPS-SW, Gerência de Projetos, Engenharia de Requisitos, ISO/IEC/IEEE 12207 e gestão de pessoas.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Fredoka:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="cenario" aria-hidden="true"></canvas>
+  <div class="vinheta" aria-hidden="true"></div>
+
+  <div id="app">
+    <header class="hud">
+      <div class="hud-esq">
+        <div class="logo-mini">SPRINT<br>DE FOGO</div>
+        <div class="hud-semana"><span id="h-semana">SEM 1/15</span><small id="h-fase">Fase 1</small></div>
+      </div>
+      <div id="barras" class="gauges"></div>
+      <div class="hud-dir">
+        <div class="hud-chip" title="Pontos de ação desta semana"><small>AÇÕES</small><span id="h-pa"></span></div>
+        <div class="hud-chip" title="Pontos de Maturidade"><small>MATURIDADE</small><span id="h-pm">⭐ 0</span></div>
+        <div class="hud-chip" title="Nível MR-MPS-SW alcançado"><small>NÍVEL MPS</small><span id="h-nivel">—</span></div>
+        <div class="hud-btns">
+          <button class="btn icone" data-act="pausa" title="Menu (Esc)">☰</button>
+          <button class="btn icone" id="h-mus" data-act="musica" title="Música">♫</button>
+          <button class="btn icone" id="h-som" data-act="som" title="Efeitos sonoros">🔊</button>
+        </div>
+      </div>
+      <div id="trilha" class="trilha" title="Semanas até a Black Friday"></div>
+    </header>
+
+    <main>
+      <aside class="painel">
+        <h4>Equipe</h4>
+        <div id="equipe"></div>
+      </aside>
+      <div class="centro">
+        <div id="etapas" class="etapas"></div>
+        <section id="palco" class="palco"></section>
+      </div>
+      <aside class="painel lateral">
+        <h4>Ações <small>2 por semana</small></h4>
+        <div id="acoes"></div>
+        <div id="medicao"></div>
+        <h4>Diário do projeto</h4>
+        <ul id="log"></ul>
+      </aside>
+    </main>
+  </div>
+
+  <div id="menu">
+    <div id="sakura" aria-hidden="true"></div>
+    <div class="menu-topo">
+      <canvas id="fogo" aria-hidden="true"></canvas>
+      <h1 class="titulo">SPRINT<br>DE FOGO</h1>
+      <div class="slogan">— DEPLOY OU MORRA —</div>
+    </div>
+    <div id="elenco" class="elenco"></div>
+    <div class="menu-botoes oculto" id="menu-botoes">
+      <button class="btn grande primario" data-act="iniciar">▶ Novo jogo</button>
+      <button class="btn grande" data-act="iniciar-seed" title="Mesma sequência de eventos sempre — ideal para apresentar">🎓 Modo apresentação</button>
+      <button class="btn grande" data-act="dificuldade" id="btn-dif">⚖️ Dificuldade: Normal</button>
+      <small class="dif-desc" id="dif-desc"></small>
+      <button class="btn grande" data-act="ajuda">❓ Como jogar</button>
+      <button class="btn grande" data-act="musicas">🎵 Sala de música</button>
+      <button class="btn grande" data-act="creditos">⭐ Créditos</button>
+    </div>
+    <button id="press" class="press" data-act="press">▶ CLIQUE PARA COMEÇAR</button>
+    <div class="menu-rodape">1 jogador · 5 a 10 min · Qualidade de Software — MR-MPS-SW</div>
+  </div>
+
+  <div id="tutor" class="oculto"></div>
+  <div id="modal" class="oculto"><div id="modal-box" class="modal-box"></div></div>
+  <div id="final" class="oculto"></div>
+
+  <!-- cenas de diálogo (prólogo, sprint, epílogo) -->
+  <div id="cutscene" class="oculto">
+    <div id="cs-titulo" class="oculto"></div>
+    <div id="cs-painel" class="cs-painel oculto"><canvas id="cs-ilustra" width="192" height="108"></canvas></div>
+    <div id="cs-palco" class="cs-palco oculto"><div id="cs-ator-esq" class="cs-ator esq"></div><div id="cs-ator-dir" class="cs-ator dir"></div></div>
+    <div class="caixa-dialogo">
+      <div id="cd-retrato" class="cd-retrato"></div>
+      <div class="cd-corpo">
+        <div id="cd-nome" class="cd-nome"></div>
+        <p id="cd-texto" class="cd-texto"></p>
+        <div id="cd-opcoes" class="cd-opcoes"></div>
+      </div>
+      <div id="cd-seta" class="cd-seta oculto">▼</div>
+    </div>
+    <button id="cd-pular" class="cd-pular">Pular ⏭ <small>(Esc)</small></button>
+  </div>
+  <canvas id="transicao" class="oculto" aria-hidden="true"></canvas>
+
+  <!-- dados (conteúdo editável) -->
+  <script src="js/dados/conteudo.js"></script>
+  <script src="js/dados/cenas.js"></script>
+  <!-- núcleo (regras puras, sem DOM) -->
+  <script src="js/nucleo/eventos.js"></script>
+  <script src="js/nucleo/regras.js"></script>
+  <!-- motor (arte, som e efeitos gerados por código) -->
+  <script src="js/motor/audio.js"></script>
+  <script src="js/motor/pixel.js"></script>
+  <script src="js/motor/fx.js"></script>
+  <script src="js/motor/ilustracoes.js"></script>
+  <script src="js/motor/transicao.js"></script>
+  <!-- interface -->
+  <script src="js/ui/base.js"></script>
+  <script src="js/ui/hud.js"></script>
+  <script src="js/ui/palco.js"></script>
+  <script src="js/ui/tutor.js"></script>
+  <script src="js/ui/dialogo.js"></script>
+  <script src="js/ui/telas.js"></script>
+  <!-- controlador -->
+  <script src="js/main.js"></script>
+</body>
+</html>

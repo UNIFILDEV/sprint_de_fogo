@@ -1,0 +1,470 @@
+'use strict';
+/* =========================================================
+   NÚCLEO · Regras do jogo (sem DOM, sem som, sem arte)
+   ---------------------------------------------------------
+   Máquina de estados de cada semana:
+     intro → evento? → acoes → carta → resultado → relatorio
+           → (loja → intro) | lancamento → fim
+   Cada ação pública valida a etapa, altera o estado e emite:
+     'mudou' (sempre) + eventos específicos para efeitos visuais/sonoros.
+   Depende apenas de: dados/conteudo.js e nucleo/eventos.js
+   ========================================================= */
+const Jogo = (() => {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const media = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  let rand = Math.random;
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = (a) => a[Math.floor(rand() * a.length)];
+  const emit = (n, d) => Eventos.emitir(n, d);
+
+  // ---------- parâmetros de balanceamento (um lugar só) ----------
+  const CFG = {
+    SEMANAS: 15, FIM_FASE: [5, 10], PONTOS_ACAO: 2,   // SEMANAS = nº de rodadas (cada rodada = 2 dias úteis)
+    DIAS: 30, DIAS_SEMANA: 6, DIAS_RODADA: 2,        // calendário: 5 semanas de 6 dias úteis
+    META_ENTREGA: 85, META_QUALIDADE: 55, PARCIAL_ENTREGA: 65, PARCIAL_QUALIDADE: 35,
+    INICIO: { progresso: 0, qualidade: 55, moral: 70, cliente: 60, orcamento: 80, clareza: 35 },
+  };
+  // ritmo: multiplica a produção semanal · eventos: multiplica a chance de imprevistos ruins
+  const DIFICULDADES = {
+    facil:   { nome: 'Fácil',   ritmo: 1.15, eventos: 0.6,  verba: 10,  metaEntrega: 80, metaQualidade: 50, desc: 'Para conhecer o jogo: menos imprevistos, mais verba e metas menores.' },
+    normal:  { nome: 'Normal',  ritmo: 1.05, eventos: 1,    verba: 0,   metaEntrega: 85, metaQualidade: 55, desc: 'O equilíbrio pensado para a aula.' },
+    dificil: { nome: 'Difícil', ritmo: 1.0, eventos: 1.35, verba: -10, metaEntrega: 90, metaQualidade: 60, desc: 'Equipe frágil, verba curta e metas altas. Sem processo, não dá.' },
+  };
+  const BARS = {
+    progresso: { nome: 'Entrega do escopo', curto: 'Entrega', icone: 'foguete' },
+    qualidade: { nome: 'Qualidade', curto: 'Qualidade', icone: 'escudo' },
+    moral:     { nome: 'Moral da equipe', curto: 'Moral', icone: 'coracao' },
+    cliente:   { nome: 'Confiança do cliente', curto: 'Cliente', icone: 'sorriso' },
+    orcamento: { nome: 'Orçamento', curto: 'Verba', icone: 'moeda' },
+    clareza:   { nome: 'Clareza dos requisitos', curto: 'Requisitos', icone: 'prancheta' },
+  };
+  const ORDEM_BARS = Object.keys(BARS);
+
+  let S = null;
+  const byId = (id) => S.equipe.find(m => m.id === id);
+  const chegou = (m) => !m.chega || m.chega <= S.semana;
+  const noTime = (m) => !!m && !m.saiu && chegou(m);
+  const presente = (m) => noTime(m) && m.ausente === 0;
+  const fatorStress = (m) => m.stress >= 85 ? 0.5 : m.stress >= 65 ? 0.8 : 1;
+  const cobertura = () => S.up.cross ? 0.85 : 0.5;
+  const faseDa = (sem) => sem <= CFG.FIM_FASE[0] ? 1 : sem <= CFG.FIM_FASE[1] ? 2 : 3;
+  const nivelAtual = () => (S.up.gpr && S.up.req) ? ((S.up.med && S.up.gqa && S.up.gco) ? 'F' : 'G') : '—';
+  // calendário: a rodada t cobre 2 dias úteis (rodada 1 = dias 1–2 ... rodada 15 = dias 29–30)
+  function dias(t) { const ini = (t - 1) * CFG.DIAS_RODADA + 1, fim = ini + CFG.DIAS_RODADA - 1; return { ini, fim, semana: Math.ceil(fim / CFG.DIAS_SEMANA), faltam: CFG.DIAS - ini + 1 }; }
+  const rotulo = (t) => { const d = dias(t); return `Dias ${d.ini}–${d.fim}`; };
+  const logar = (txt, tipo = '') => S.log.push({ sem: S.semana, txt, tipo });
+  const mudou = () => emit('mudou', S);
+
+  // ---------- efeitos ----------
+  function aplicar(ef) {
+    const d = {};
+    if (!ef) return d;
+    const e = typeof ef === 'function' ? ef(S) : ef;
+    for (const k in e) {
+      const v = e[k];
+      if (k === 'extra') { v(S); continue; }
+      if (k === 'flag') { S.flags[v] = true; continue; }
+      if (k === 'pm') { S.pm += v; S.pmTotal += v; d.pm = v; continue; }
+      if (k === 'stressTodos') { S.equipe.filter(noTime).forEach(m => { m.stress = clamp(m.stress + v, 0, 100); }); d.stress = v; continue; }
+      if (k.startsWith('stress_')) { const m = byId(k.slice(7)); if (noTime(m)) { m.stress = clamp(m.stress + v, 0, 100); d['st_' + m.nome] = v; } continue; }
+      if (k in BARS) { const antes = S[k]; S[k] = clamp(S[k] + v, 0, 100); d[k] = S[k] - antes; }
+    }
+    return d;
+  }
+  function preverEfeitos(op) {
+    const e = typeof op.ef === 'function' ? op.ef(S) : (op.ef || {});
+    const out = {};
+    for (const k in e) {
+      if (k in BARS) out[k] = e[k];
+      if (k === 'stressTodos') out.moral = (out.moral || 0) - Math.sign(e[k]) * 3;
+    }
+    return out;
+  }
+
+  // ---------- produção ----------
+  function producaoBruta() {
+    let p = 0;
+    for (const m of S.equipe) {
+      if (m.qa || !chegou(m)) continue;
+      if (!m.saiu && m.ausente === 0) p += m.prod * fatorStress(m) * (m.folga ? 0.5 : 1);
+      else if (m.backup && presente(byId(m.backup))) p += m.prod * cobertura();
+    }
+    return p;
+  }
+  const retrabalho = () => Math.round(clamp((100 - S.qualidade) * 0.3 + (100 - S.clareza) * 0.2, 0, 70));
+  const fatorReq = () => 0.6 + 0.4 * S.clareza / 100;
+  const stressMedio = () => media(S.equipe.filter(presente).map(m => m.stress));
+  function projecao() {
+    const ult = S.hist.slice(-2).map(h => h.ganho);
+    const g = ult.length ? media(ult) : producaoBruta() * S.dif.ritmo * fatorReq() * (1 - retrabalho() / 100);
+    return clamp(S.progresso + g * (CFG.SEMANAS - S.hist.length), 0, 100);
+  }
+
+  // ---------- ações ----------
+  function escolherBackup(m) {
+    return S.equipe.filter(x => x !== m && presente(x) && (m.qa || !x.qa)).sort((a, b) => a.stress - b.stress)[0] || null;
+  }
+  function contratar() {
+    const nomes = [{ nome: 'Júlia', g: 'a' }, { nome: 'Pedro', g: 'o' }];
+    const n = nomes[S.contratados]; S.contratados++;
+    const chega = S.semana + (S.up.talentos ? 1 : 2);
+    S.equipe.push({ id: 'novo' + S.contratados, nome: n.nome, g: n.g, papel: 'Dev Pleno · reforço', prod: 2.2 + (S.flags.onboarding ? 0.5 : 0), stress: 20,
+      doc: false, backup: null, ausente: 0, saiu: false, folga: false, modulo: 'o reforço geral', chega, novo: true });
+    return aplicar({ orcamento: S.up.talentos ? -10 : -18 });
+  }
+  const ACOES = [
+    { id: 'refinar', icone: '📋', nome: 'Refinar requisitos', tag: 'REQ', pm: 1,
+      desc: () => 'Oficina com a Marina para detalhar e priorizar o que construir.',
+      fazer: () => aplicar({ clareza: 12, cliente: 3 }), txt: () => 'Requisitos refinados com a Marina.' },
+    { id: 'revisar', icone: '🔍', nome: 'Revisão por pares', tag: 'VV', pm: 1,
+      desc: () => `Revisar código antes de entregar. Qualidade +${S.up.gqa ? 8 : 5}, custa um pouco de entrega.`,
+      fazer: () => aplicar({ qualidade: S.up.gqa ? 8 : 5, progresso: -1 }), txt: () => 'Revisão por pares feita.' },
+    { id: 'plano', icone: '🗓️', nome: 'Atualizar o plano', tag: 'GPR', pm: 1,
+      desc: () => 'Rever estimativas e riscos e alinhar expectativas com a diretoria.',
+      fazer: () => aplicar({ cliente: 6, stressTodos: -5 }), txt: () => 'Plano atualizado e expectativas alinhadas.' },
+    { id: 'documentar', icone: '📄', nome: 'Documentar', tag: 'RH', pm: 1,
+      desc: () => 'Alguém registra como funciona a parte dela. Se sair, o impacto é menor.',
+      alvo: (m) => presente(m) && !m.doc,
+      fazer: (m) => { m.doc = true; return aplicar({ progresso: -1 }); }, txt: (m) => `${m.nome} documentou ${m.modulo}.` },
+    { id: 'cross', icone: '🔁', nome: 'Treinar substituto', tag: 'RH', pm: 1,
+      desc: () => `Alguém aprende a cobrir outra pessoa (${Math.round(cobertura() * 100)}% do trabalho se ela faltar).`,
+      alvo: (m) => noTime(m) && !m.backup && !!escolherBackup(m),
+      fazer: (m) => { m.backup = escolherBackup(m).id; return aplicar({ progresso: -1.5 }); },
+      txt: (m) => `${byId(m.backup).nome} aprendeu a cobrir ${m.modulo} (${m.nome}).` },
+    { id: 'folga', icone: '🌴', nome: 'Folga / conversa 1:1', tag: 'RH', pm: 1,
+      desc: () => 'Reduz muito o estresse de uma pessoa. Ela rende metade nestes 2 dias.',
+      alvo: (m) => presente(m) && !m.folga,
+      fazer: (m) => { m.stress = clamp(m.stress - 25, 0, 100); m.folga = true; return aplicar({ moral: 4 }); },
+      txt: (m) => `${m.nome} teve folga e uma boa conversa.` },
+    { id: 'crunch', icone: '🔥', nome: 'Hora extra (crunch)', tag: '', pm: 0,
+      desc: () => '+5% de entrega já. Todos se estressam e a qualidade cai. 1x a cada 2 dias.',
+      ok: () => !S.crunchSemana,
+      fazer: () => { S.crunchSemana = true; S.crunchTotal++; emit('crunch'); return aplicar({ progresso: 5, stressTodos: 15, qualidade: -4, moral: -4 }); },
+      txt: () => 'Hora extra para todo mundo.' },
+    { id: 'contratar', icone: '🧑‍💼', nome: 'Contratar dev', tag: 'RH', pm: 0,
+      desc: () => `Custa ${S.up.talentos ? 10 : 18} de verba; chega em ${S.up.talentos ? 2 : 4} dias. Máx. 2.`,
+      ok: () => S.contratados < 2 && S.semana <= CFG.SEMANAS - 2 && S.orcamento > (S.up.talentos ? 10 : 18) + 10,
+      fazer: () => contratar(), txt: () => { const n = S.equipe[S.equipe.length - 1]; return `Vaga aberta: ${n.nome} chega no dia ${dias(n.chega).ini}.`; } },
+    { id: 'promover', icone: '🎖️', nome: 'Promover o Bruno', tag: 'RH', pm: 1,
+      desc: () => 'Bruno vira pleno e rende mais. Custa 8 de verba. A partir do dia 7.',
+      ok: () => !S.promovido && S.semana >= 4 && presente(byId('bruno')),
+      fazer: () => { const b = byId('bruno'); b.prod += 1; b.papel = 'Dev Pleno · Front-end'; b.stress = clamp(b.stress - 10, 0, 100); S.promovido = true; return aplicar({ moral: 6, orcamento: -8 }); },
+      txt: () => 'Bruno promovido a Dev Pleno!' },
+  ];
+  const acao = (id) => ACOES.find(a => a.id === id);
+  function acaoDisponivel(a) {
+    if (!S || S.etapa !== 'acoes' || S.pa <= 0) return false;
+    if (a.alvo) return S.equipe.some(a.alvo);
+    return a.ok ? a.ok() : true;
+  }
+  const alvosAcao = (a) => S.equipe.filter(a.alvo);
+
+  // ---------- perdas de pessoas ----------
+  function perderMembro(m, motivo) {
+    m.saiu = true; m.ausente = 0;
+    let perda = m.qa ? 2 : (m.doc ? 2 : 7);
+    const b = m.backup ? byId(m.backup) : null;
+    const coberto = b && presente(b);
+    if (coberto) perda = Math.max(0, perda - 3);
+    if (S.flags.riscos) perda = Math.ceil(perda / 2);
+    aplicar({ progresso: -perda, moral: -8 });
+    S.saidas.push({ nome: m.nome, doc: m.doc, coberto, semana: S.semana });
+    emit('membro-saiu', m);
+    let t = `${m.nome} saiu (${motivo}). `;
+    t += m.doc ? 'O conhecimento estava documentado, então a transição foi menos dolorosa. ' : `Ninguém documentou ${m.modulo}: a equipe vai ter que redescobrir tudo. `;
+    t += coberto ? `${b.nome} já tinha sido treinad${b.g} e assume parte do trabalho. ` : 'Ninguém foi treinado para cobrir essa área. ';
+    if (S.flags.riscos) t += 'O plano de contingência (riscos mapeados) reduziu o estrago. ';
+    t += `Entrega −${perda}%, moral em queda.`;
+    logar(`🚪 ${m.nome} saiu da equipe.`, 'ruim');
+    return t;
+  }
+
+  // ---------- imprevistos (dependem do estado) ----------
+  function sortearEvento() {
+    if (S.semana === 1) return null;
+    const pres = shuffle(S.equipe.filter(presente));
+    for (const m of pres) {
+      if (m.stress > 75) {
+        let p = (m.stress - 65) / 90 * S.dif.eventos; if (S.up.carreira) p /= 2;
+        if (rand() < p) return { quem: m.id, tipo: 'ruim', titulo: 'Pedido de demissão', texto: 'Não aguento mais esse ritmo. Estou saindo.',
+          nota: 'Estresse alto por vários dias aumenta a chance de alguém pedir demissão.',
+          opcoes: [{ rotulo: 'Entendi...', fn: () => perderMembro(m, 'esgotamento') }] };
+      }
+    }
+    if (S.fase >= 2 && S.moral < 55 && rand() < 0.3 * S.dif.eventos) {
+      const alvos = pres.filter(m => !m.novo);
+      if (alvos.length) {
+        const m = pick(alvos);
+        return { quem: m.id, tipo: 'ruim', titulo: 'Proposta de outra empresa',
+          texto: 'Recebi uma proposta de um banco digital. Pagam mais e o clima lá é melhor...',
+          nota: 'Moral baixo deixa a equipe aberta a propostas de fora.',
+          opcoes: [
+            { rotulo: 'Cobrir a proposta (−15 verba)', fn: () => { aplicar({ orcamento: -15, moral: 3 }); m.stress = clamp(m.stress - 10, 0, 100); logar(`💰 Proposta coberta: ${m.nome} ficou.`); return `${m.nome} ficou. Custou caro, mas o conhecimento continua na casa.`; } },
+            { rotulo: 'Deixar ir', fn: () => perderMembro(m, 'proposta de outra empresa') },
+          ] };
+      }
+    }
+    for (const m of pres) {
+      if (rand() < clamp((m.stress - 35) / 180, 0, 0.35) * S.dif.eventos) {
+        const n = m.stress > 80 ? 2 : 1;
+        return { quem: m.id, tipo: 'ruim', titulo: 'Atestado médico',
+          texto: `Acordei péssim${m.g}${m.stress > 80 ? '... acho que é esgotamento' : ''}. Vou ficar fora ${n === 1 ? 'por 2 dias' : 'por 4 dias'}.`,
+          nota: 'Quanto maior o estresse, maior a chance de afastamento.',
+          opcoes: [{ rotulo: 'Melhoras!', fn: () => {
+            m.ausente = n; logar(`🤒 ${m.nome} afastad${m.g} por ${n * 2} dias.`, 'ruim');
+            const b = m.backup ? byId(m.backup) : null;
+            return b && presente(b) ? `${b.nome} foi treinad${b.g} para cobrir e vai segurar parte do trabalho.` : 'Ninguém foi treinado para cobrir: o trabalho dessa pessoa fica parado.';
+          } }] };
+      }
+    }
+    if (S.fase === 3 && rand() < (100 - S.qualidade) / 130 * S.dif.eventos) {
+      return { quem: 'tiao', tipo: 'ruim', titulo: 'Bug em produção!', texto: 'O carrinho está cobrando o frete duas vezes na versão que está no ar!',
+        nota: 'Quanto menor a qualidade, mais defeitos escapam para produção.',
+        opcoes: [{ rotulo: S.up.gco ? 'Fazer rollback' : 'Corrigir às pressas', fn: () => {
+          if (S.up.gco) { aplicar({ cliente: -2 }); logar('↩️ Rollback em 10 minutos (GCO).'); return 'Com a Gerência de Configuração, a versão anterior estável voltou ao ar em 10 minutos.'; }
+          aplicar({ cliente: -8, progresso: -3, qualidade: -3 }); logar('🐞 Bug em produção corrigido às pressas.', 'ruim');
+          return 'Sem baseline nem rollback, a equipe passou a noite corrigindo direto em produção.';
+        } }] };
+    }
+    if (S.fase >= 2 && !S.up.gco && !S.flags.versionamento && rand() < 0.2 * S.dif.eventos && noTime(byId('carla'))) {
+      return { quem: 'carla', tipo: 'ruim', titulo: 'Versão errada no ar', texto: 'Subiram uma versão antiga para homologação. Metade das correções sumiu!',
+        nota: 'Sem controle de versões (Gerência de Configuração), esse tipo de acidente se repete.',
+        opcoes: [{ rotulo: 'Ai...', fn: () => { aplicar({ progresso: -4, qualidade: -3 }); logar('🔀 Deploy da versão errada.', 'ruim'); return 'Dias perdidos reaplicando correções.'; } }] };
+    }
+    if (S.clareza >= 70 && rand() < 0.25) {
+      return { quem: 'marina', tipo: 'bom', titulo: 'Demo elogiada', texto: 'A diretoria viu a demo e adorou. É exatamente o que a gente pediu!',
+        nota: 'Requisitos claros fazem a entrega bater com a expectativa do cliente.',
+        opcoes: [{ rotulo: 'Boa!', fn: () => { aplicar({ cliente: 6, moral: 3 }); logar('✨ Demo elogiada pela diretoria.', 'bom'); return 'Confiança do cliente e moral da equipe em alta.'; } }] };
+    }
+    return null;
+  }
+
+  function sortearCarta() {
+    const ok = (c) => !S.usadas.has(c.id) && (!c.cond || c.cond(S));
+    let pool = CARTAS.filter(c => c.fases.includes(S.fase) && ok(c));
+    if (!pool.length) pool = CARTAS.filter(ok);
+    if (!pool.length) { S.usadas.clear(); pool = CARTAS.filter(c => c.fases.includes(S.fase) && (!c.cond || c.cond(S))); }
+    return pick(pool);
+  }
+
+  const DERROTAS = {
+    moral: ['A equipe debandou', 'O moral chegou a zero. Ninguém aguentava mais o ritmo e a equipe se desfez antes do lançamento.'],
+    cliente: ['Contrato cancelado', 'A confiança da diretoria acabou. O projeto foi entregue a outra empresa.'],
+    orcamento: ['Acabou o dinheiro', 'A verba zerou antes do lançamento. Projeto congelado.'],
+    qualidade: ['Sistema irrecuperável', 'A qualidade chegou a zero: cada correção quebra duas coisas. O projeto foi cancelado.'],
+    equipe: ['Não sobrou ninguém', 'Todas as pessoas desenvolvedoras saíram. Não há quem termine o sistema.'],
+  };
+  function checarDerrota() {
+    let motivo = null;
+    if (S.moral <= 0) motivo = 'moral';
+    else if (S.cliente <= 0) motivo = 'cliente';
+    else if (S.orcamento <= 0) motivo = 'orcamento';
+    else if (S.qualidade <= 0) motivo = 'qualidade';
+    else if (!S.equipe.some(m => !m.saiu && !m.qa)) motivo = 'equipe';
+    if (!motivo) return false;
+    encerrar('derrota', motivo);
+    return true;
+  }
+  function encerrar(tipo, motivo) { S.etapa = 'fim'; S.fim = { tipo, motivo }; emit('fim', S.fim); }
+
+  // =================== API PÚBLICA (ações do jogador) ===================
+  function novo(seed, dificuldade = 'normal') {
+    rand = seed ? mulberry32(seed) : Math.random;
+    const dif = DIFICULDADES[dificuldade] || DIFICULDADES.normal;
+    CFG.META_ENTREGA = dif.metaEntrega; CFG.META_QUALIDADE = dif.metaQualidade;
+    S = {
+      seed, dificuldade: DIFICULDADES[dificuldade] ? dificuldade : 'normal', dif,
+      semana: 1, fase: 1, etapa: 'intro', pa: CFG.PONTOS_ACAO, pm: 0, pmTotal: 0, ...CFG.INICIO, orcamento: CFG.INICIO.orcamento + dif.verba,
+      equipe: equipeInicial(), up: {}, flags: {}, pendentes: [], decisoes: [], tardias: [], log: [], hist: [],
+      usadas: new Set(), crunchSemana: false, crunchTotal: 0, promovido: false, contratados: 0,
+      acoesSemana: [], evento: null, banner: null, carta: null, resultado: null, relatorio: null, saidas: [], lanc: null, fim: null,
+    };
+    mudou();
+    return S;
+  }
+  function comecarFase() {
+    if (S.etapa !== 'intro') return;
+    iniciarSemana();
+  }
+  function iniciarSemana() {
+    S.fase = faseDa(S.semana);
+    S.pa = CFG.PONTOS_ACAO; S.crunchSemana = false; S.acoesSemana = []; S.banner = null;
+    S.equipe.forEach(m => { m.folga = false; });
+    S.equipe.filter(m => m.chega === S.semana).forEach(m => logar(`👋 ${m.nome} chegou para reforçar a equipe.`, 'bom'));
+    const ev = sortearEvento();
+    if (ev) { S.evento = ev; S.etapa = 'evento'; emit('evento', ev); } else S.etapa = 'acoes';
+    mudou();
+  }
+  function resolverEvento(i) {
+    if (S.etapa !== 'evento' || !S.evento.opcoes[i]) return;
+    const ev = S.evento;
+    S.banner = { titulo: ev.titulo, txt: ev.opcoes[i].fn(), tipo: ev.tipo };
+    S.evento = null; S.etapa = 'acoes';
+    checarDerrota(); mudou();
+  }
+  // alvoId é obrigatório nas ações que exigem escolher uma pessoa
+  function usarAcao(id, alvoId) {
+    const a = acao(id);
+    if (!a || !acaoDisponivel(a)) return false;
+    let m = null;
+    if (a.alvo) { m = byId(alvoId); if (!m || !a.alvo(m)) return false; }
+    const d = a.fazer(m);
+    S.pa--;
+    if (a.pm) { S.pm += a.pm; S.pmTotal += a.pm; d.pm = (d.pm || 0) + a.pm; }
+    const texto = a.txt(m);
+    S.acoesSemana.push({ id: a.id, icone: a.icone, texto, d });
+    logar(`${a.icone} ${texto}`, a.pm ? 'bom' : '');
+    emit('acao', { acao: a, d });
+    checarDerrota(); mudou();
+    return true;
+  }
+  function irParaCarta() {
+    if (S.etapa !== 'acoes') return;
+    S.carta = sortearCarta(); S.etapa = 'carta';
+    emit('carta', S.carta); mudou();
+  }
+  function escolher(lado) {
+    if (S.etapa !== 'carta' || (lado !== 'sim' && lado !== 'nao')) return;
+    const c = S.carta, op = c[lado];
+    const d = aplicar(op.ef);
+    (op.atraso || []).forEach(a => S.pendentes.push({ sem: S.semana + a.sem, ef: a.ef, msg: a.msg, origem: { semana: S.semana, titulo: c.titulo, escolha: op.rotulo } }));
+    S.usadas.add(c.id);
+    S.decisoes.push({ semana: S.semana, titulo: c.titulo, escolha: op.rotulo, conceito: c.conceito, boaPratica: !!d.pm });
+    S.resultado = { c, op, d };
+    S.etapa = 'resultado';
+    logar(`🃏 ${c.titulo} → "${op.rotulo}"`, d.pm ? 'bom' : '');
+    emit('escolha', { d });
+    checarDerrota(); mudou();
+  }
+  function fecharSemana() {
+    if (S.etapa !== 'resultado') return;
+    const rel = { sem: S.semana, tardias: [], alertas: [] };
+    // 1) produção: capacidade × clareza dos requisitos × (1 − retrabalho)
+    const bruta = producaoBruta(), fR = fatorReq(), retr = retrabalho();
+    const rit = S.dif.ritmo, ganho = bruta * rit * fR * (1 - retr / 100);
+    S.progresso = clamp(S.progresso + ganho, 0, 100);
+    rel.prod = { bruta: bruta * rit, ganho, retr, perdaReq: bruta * rit * (1 - fR), perdaRetr: bruta * rit * fR * retr / 100 };
+    // 2) qualidade: pressão do prazo puxa para baixo; QA e GQA seguram
+    const carla = S.equipe.find(m => m.qa);
+    let dq = -2.5;
+    if (carla && presente(carla)) dq += 2;
+    else if (carla && carla.backup && presente(byId(carla.backup))) dq += 1;
+    if (S.up.gqa) dq += 2;
+    const est = stressMedio();
+    if (est > 65) dq -= 2;
+    S.qualidade = clamp(S.qualidade + dq, 0, 100);
+    // 3) requisitos envelhecem sem gerência de requisitos
+    if (!S.up.req) S.clareza = clamp(S.clareza - 3, 0, 100);
+    // 4) cliente compara a entrega real com o esperado
+    const esperado = S.semana / CFG.SEMANAS * 90, diff = S.progresso - esperado;
+    let dc = diff < -15 ? -6 : diff < -5 ? -3 : diff >= 0 ? 2 : 0;
+    if (dc < 0 && S.up.gpr) dc = Math.round(dc / 2);
+    S.cliente = clamp(S.cliente + dc, 0, 100);
+    rel.cliente = { esperado, dc };
+    // 5) moral acompanha o estresse; 6) custos fixos
+    S.moral = clamp(S.moral + (est > 70 ? -5 : est > 55 ? -2 : 1), 0, 100);
+    S.orcamento = clamp(S.orcamento - (1 + 0.8 * S.equipe.filter(m => m.novo && noTime(m)).length), 0, 100);
+    // 7) estresse e afastamentos
+    const inc = S.fase === 3 ? 8 : 5;
+    S.equipe.forEach(m => {
+      if (!noTime(m)) return;
+      if (m.ausente > 0) {
+        m.ausente--; m.stress = clamp(m.stress - 20, 0, 100);
+        if (m.ausente === 0) rel.alertas.push(`🔙 ${m.nome} volta daqui a 2 dias.`);
+      } else if (!m.folga) m.stress = clamp(m.stress + inc, 0, 100);
+    });
+    // 8) consequências tardias de decisões antigas
+    const vencidas = S.pendentes.filter(p => p.sem <= S.semana);
+    S.pendentes = S.pendentes.filter(p => p.sem > S.semana);
+    vencidas.forEach(p => {
+      const d = aplicar(p.ef);
+      const soma = Object.keys(d).filter(k => k in BARS).reduce((t, k) => t + d[k], 0);
+      const t = Object.assign({}, p, { d, ocorreu: S.semana, bom: soma > 0 });
+      S.tardias.push(t); rel.tardias.push(t);
+      logar(`⏰ ${p.msg}`, t.bom ? 'bom' : 'ruim');
+    });
+    // 9) alertas qualitativos (o que dá para "sentir" sem medição)
+    S.equipe.filter(m => presente(m) && m.stress >= 75).forEach(m => rel.alertas.push(`⚠️ ${m.nome} está no limite. Risco de atestado ou demissão.`));
+    if (!S.up.req && S.clareza < 40) rel.alertas.push('😵 A equipe parece confusa sobre o que construir...');
+    if (!S.up.med && retr >= 25) rel.alertas.push('🔁 Parece que muita coisa está sendo refeita...');
+    S.hist.push({ sem: S.semana, progresso: S.progresso, qualidade: S.qualidade, clareza: S.clareza, retrabalho: retr, ganho, moral: S.moral, cliente: S.cliente });
+    S.relatorio = rel; S.etapa = 'relatorio';
+    emit('semana', rel);
+    checarDerrota(); mudou();
+  }
+  function proximaSemana() {
+    if (S.etapa !== 'relatorio') return;
+    if (S.semana >= CFG.SEMANAS) { calcularLancamento(); mudou(); return; }
+    if (CFG.FIM_FASE.includes(S.semana)) { S.semana++; S.etapa = 'loja'; mudou(); return; }
+    S.semana++;
+    iniciarSemana();
+  }
+  function comprar(id) {
+    const u = UPGRADES.find(x => x.id === id);
+    if (S.etapa !== 'loja' || !u || !podeComprar(u)) return false;
+    S.pm -= u.custo; S.up[id] = true;
+    if (id === 'carreira') aplicar({ moral: 10 });
+    logar(`⭐ Processo implantado: ${u.nome}.`, 'bom');
+    emit('compra', u); mudou();
+    return true;
+  }
+  const podeComprar = (u) => !S.up[u.id] && S.pm >= u.custo && (!u.requer || u.requer.every(r => S.up[r]));
+  function sairDaLoja() {
+    if (S.etapa !== 'loja') return;
+    S.fase = faseDa(S.semana); S.etapa = 'intro'; mudou();
+  }
+  function calcularLancamento() {
+    let q = S.qualidade;
+    const L = [];
+    const ajuste = (cond, v, txt) => { if (cond) { q += v; L.push({ txt, v }); } };
+    ajuste(S.flags.semTesteCarga, -15, 'Ninguém testou a carga: o servidor sofreu no pico');
+    ajuste(S.flags.escala, 5, 'Servidores extras reservados para o pico');
+    ajuste(S.flags.ensaioDeploy, 5, 'Implantação ensaiada: a virada foi tranquila');
+    ajuste(S.flags.semEnsaio && !S.up.gco, -5, 'Implantação sem ensaio e sem controle de configuração');
+    ajuste(S.up.gco, 5, 'GCO: versão certa no ar e rollback pronto');
+    ajuste(S.up.gqa, 3, 'GQA: auditoria de qualidade antes de liberar');
+    ajuste(S.flags.checklist, 3, 'Checklist de liberação seguido em cada deploy');
+    const p = S.progresso;
+    const tipo = (p >= CFG.META_ENTREGA && q >= CFG.META_QUALIDADE) ? 'vitoria' : (p >= CFG.PARCIAL_ENTREGA && q >= CFG.PARCIAL_QUALIDADE) ? 'parcial' : 'derrota';
+    S.lanc = { ajustes: L, qEfetiva: q, tipo };
+    S.etapa = 'lancamento';
+  }
+  function verFinal() { if (S.etapa === 'lancamento') { encerrar(S.lanc.tipo, 'lancamento'); mudou(); } }
+  // escolha feita numa cena de diálogo (início da semana): pequenos efeitos, registrados no diário
+  function escolherNaCena(cenaId, rotulo, ef) {
+    if (!S || !['evento', 'acoes'].includes(S.etapa)) return {};
+    const d = aplicar(ef);
+    S.decisoesCena = S.decisoesCena || [];
+    S.decisoesCena.push({ semana: S.semana, cena: cenaId, escolha: rotulo });
+    logar(`💬 ${rotulo}`);
+    checarDerrota(); mudou();
+    return d;
+  }
+
+  // ---------- leitura para relatório final ----------
+  function licoes() {
+    const L = [];
+    const semDoc = S.saidas.filter(s => !s.doc && !s.coberto);
+    const nomes = semDoc.map(s => s.nome), lista = nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0];
+    if (semDoc.length) L.push(['RH', `${lista} ${nomes.length > 1 ? 'saíram' : 'saiu'} sem deixar o conhecimento documentado nem um substituto treinado — e isso custou entrega. Documentar e fazer cross-training reduz a dependência de "heróis".`]);
+    else if (S.saidas.length) L.push(['RH', 'Alguém saiu, mas o conhecimento estava documentado ou coberto: o impacto foi bem menor. Isso é gestão de pessoas reduzindo risco.']);
+    const est = S.hist.length ? media(S.hist.map(h => h.clareza)) : S.clareza;
+    L.push(['REQ', est < 50 ? `A clareza média dos requisitos foi ${Math.round(est)}/100. Requisitos confusos reduziram a produção o tempo todo e aumentaram o retrabalho.` : `A clareza média dos requisitos foi ${Math.round(est)}/100: a equipe sabia o que construir e desperdiçou menos esforço.`]);
+    if (S.hist.length) L.push(['MED', `Em média, ${Math.round(media(S.hist.map(h => h.retrabalho)))}% do esforço virou retrabalho. ${S.up.med ? 'Com a Medição você acompanhou esse número dia a dia.' : 'Sem Medição, esse número ficou invisível durante o jogo — você só está vendo agora.'}`]);
+    if (S.tardias.length) L.push(['GPR', `${S.tardias.length} consequência(s) chegaram dias depois da decisão (${S.tardias.filter(t => !t.bom).length} negativa(s)). Atalhos agradam hoje e cobram depois; registrar decisões (rastreabilidade) ajuda a entender causa e efeito.`]);
+    const crunchCarta = S.decisoes.some(d => d.titulo === 'Fim de semana? Que isso?' && d.escolha.startsWith('Aprovar'));
+    if (S.crunchTotal + (crunchCarta ? 3 : 0) >= 3) L.push(['RH', 'Muita hora extra: produtividade de curto prazo trocada por estresse, afastamentos e defeitos.']);
+    const n = nivelAtual();
+    L.push(['MELHORIA', n === '—' ? 'Você não institucionalizou nenhum processo: tudo dependeu de esforço individual e sorte — exatamente o cenário de baixa maturidade que o MR-MPS-SW ajuda a evitar.'
+      : `Você chegou ao nível ${n} (simplificado). Cada processo implantado deu visibilidade ou estabilidade: é a ideia de evolução gradual da maturidade do MR-MPS-SW.`]);
+    return L;
+  }
+
+  return {
+    get S() { return S; }, CFG, DIFICULDADES, BARS, ORDEM_BARS, DERROTAS, ACOES,
+    novo, comecarFase, resolverEvento, usarAcao, irParaCarta, escolher, fecharSemana, proximaSemana, comprar, sairDaLoja, verFinal, escolherNaCena,
+    acao, acaoDisponivel, alvosAcao, escolherBackup, podeComprar, preverEfeitos, projecao, retrabalho, nivelAtual, licoes,
+    byId, chegou, noTime, presente, cobertura, media, dias, rotulo,
+  };
+})();
