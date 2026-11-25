@@ -74,6 +74,17 @@
   });
   Eventos.on('acao', ({ acao }) => { if (acao.pm) { Som.moeda(); FX.flutuar($('#h-pm'), `+${acao.pm} <i class="pxi" data-i="estrela"></i>`, 'pm'); } else Som.clique(); });
   Eventos.on('crunch', () => Pixel.Cenario.flash('255,140,30'));
+  // Happy hour: a cutscene toca no instante em que a ação é usada (não no início da rodada).
+  // Enquanto o diálogo está no ar, o 'mudou' seguinte não redesenha o palco; ao fim, voltamos.
+  Eventos.on('happyhour', (S) => {
+    FX.confete(30); Pixel.Cenario.flash('255,210,80');
+    if (!UI.cenas) { Som.brinde(); return; }   // sem cenas, pelo menos o brinde toca
+    $('#palco').innerHTML = ''; UI.reiniciarPalco();
+    (async () => {
+      await Dialogo.tocar(HAPPY_HOUR_CENA(S), { palco: true });
+      restaurarMusica(); UI.renderPalco(); Pixel.animar();
+    })();
+  });
   Eventos.on('desfazer', () => Som.whoosh());
   Eventos.on('carta', () => Som.carta());
   Eventos.on('escolha', ({ d }) => { Som.whoosh(); if (d.pm) { Som.moeda(); FX.flutuar($('#h-pm'), `+${d.pm} <i class="pxi" data-i="estrela"></i>`, 'pm'); } });

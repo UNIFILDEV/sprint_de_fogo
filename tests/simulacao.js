@@ -196,6 +196,37 @@ const Testes = (() => {
       const pa = Jogo.S.pa, ok = Jogo.usarAcao('documentar') === false && Jogo.S.pa === pa;
       return { ok, det: 'pontos de ação preservados' };
     });
+    testar('Happy hour: custa verba, acalma a equipe e tem cutscene curta e válida', () => {
+      const ids = new Set(Object.keys(PERSONAGENS).concat(equipeInicial().map(m => m.id))), erros = [];
+      const C = Jogo.CFG, estMedio = () => Jogo.media(Jogo.S.equipe.filter(Jogo.presente).map(m => m.stress));
+      Jogo.novo(1); Jogo.comecarFase();
+      if (Jogo.S.etapa === 'evento') Jogo.resolverEvento(0);
+      const S = Jogo.S, verba = S.orcamento, moral = S.moral, antes = estMedio();
+      if (!Jogo.usarAcao('happyhour')) return { ok: false, det: 'ação indisponível na primeira rodada' };
+      if (S.orcamento !== verba - C.HH_CUSTO) erros.push(`verba ${verba} → ${S.orcamento} (esperado −${C.HH_CUSTO})`);
+      if (S.moral <= moral) erros.push('o moral não subiu');
+      if (estMedio() >= antes) erros.push('o estresse não caiu');
+      if (Jogo.acaoDisponivel(Jogo.acao('happyhour'))) erros.push('deu para repetir na mesma rodada');
+      // cutscene: personagens e ilustração existem, e cabe em 15 s (FX.digitar usa 24 ms por caractere)
+      const falas = HAPPY_HOUR_CENA(S);
+      if (falas.length < 2) erros.push('cutscene curta demais');
+      falas.forEach((f, i) => {
+        if (f.quem && !ids.has(f.quem)) erros.push('cutscene: personagem ' + f.quem);
+        if (!f.texto) erros.push(`cutscene: fala ${i} vazia`);
+        if (f.cena && typeof Ilustracoes !== 'undefined' && !Ilustracoes.existe(f.cena)) erros.push('cutscene: ilustração ' + f.cena);
+      });
+      const seg = falas.reduce((n, f) => n + f.texto.length, 0) * 0.024;
+      if (seg > 15) erros.push(`cutscene longa: ${seg.toFixed(1)} s`);
+      // desfazer devolve a verba, e o segundo happy hour da partida sai mais caro
+      Jogo.desfazerAcao(S.acoesSemana.length - 1);
+      if (S.orcamento !== verba) erros.push('trocar a ação não devolveu a verba');
+      Jogo.usarAcao('happyhour');
+      Jogo.irParaCarta(); Jogo.escolher('sim'); Jogo.fecharSemana(); Jogo.proximaSemana();
+      if (Jogo.S.etapa === 'evento') Jogo.resolverEvento(0);
+      const v2 = Jogo.S.orcamento;
+      if (Jogo.usarAcao('happyhour') && Jogo.S.orcamento !== v2 - (C.HH_CUSTO + C.HH_EXTRA)) erros.push('o segundo happy hour não encareceu');
+      return { ok: !erros.length, det: erros.join('; ') || `−${C.HH_CUSTO} de verba (+${C.HH_EXTRA} por repetição), moral +${C.HH_MORAL}, estresse ${C.HH_STRESS}, cutscene ~${seg.toFixed(1)} s` };
+    });
     testar('Treinar substituto: exige um par da equipe e tira entrega das duas pessoas', () => {
       Jogo.novo(1); Jogo.comecarFase();
       const S = Jogo.S, passos = [];

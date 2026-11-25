@@ -81,7 +81,7 @@ Object.assign(UI, (() => {
     abrirModal(`<h2><i class="pxi" data-i="ajuda"></i> Como jogar</h2>
     <p>Você gerencia o projeto do novo app da <b>Casas X</b>. Faltam ${C.DIAS} dias úteis (5 semanas de 6 dias) para a Black Friday. Cada rodada cobre 2 dias e tem 4 etapas:</p>
     <div class="caixa"><b><i class="pxi" data-i="raio"></i> 1. Imprevisto</b> — pode acontecer algo (atestado, demissão, bug...). A chance depende do estado da equipe e do projeto.</div>
-    <div class="caixa"><b><i class="pxi" data-i="ferramentas"></i> 2. Ações</b> — você tem ${C.PONTOS_ACAO} pontos: refinar requisitos, revisar código, documentar, treinar um substituto (duas pessoas da equipe, que entregam menos nesses 2 dias), dar folga, hora extra, contratar...</div>
+    <div class="caixa"><b><i class="pxi" data-i="ferramentas"></i> 2. Ações</b> — você tem ${C.PONTOS_ACAO} pontos: refinar requisitos, revisar código, documentar, treinar um substituto (duas pessoas da equipe, que entregam menos nesses 2 dias), dar folga, pagar um happy hour para o time, hora extra, contratar...</div>
     <div class="caixa"><b><i class="pxi" data-i="carta"></i> 3. Decisão</b> — um personagem pede algo. Arraste a carta para a esquerda ou direita (ou use os botões). Algumas escolhas só cobram a conta dias depois!</div>
     <div class="caixa"><b><i class="pxi" data-i="grafico"></i> 4. Relatório</b> — a equipe produz conforme sua capacidade, a clareza dos requisitos e o retrabalho.</div>
     <p>Boas práticas rendem <b><i class="pxi" data-i="estrela"></i> Pontos de Maturidade</b>. Ao fim das fases 1 e 2 você implanta processos do <b>MR-MPS-SW</b> (níveis G e F) e práticas de gestão de pessoas, que mudam as regras do jogo.</p>

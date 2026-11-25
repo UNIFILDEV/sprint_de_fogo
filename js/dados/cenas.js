@@ -195,6 +195,23 @@ const DRAMAS_CENA = {
   ],
 };
 
+// Cutscene do happy hour (ação "happyhour"): toca na hora em que o jogador paga a rodada
+// de chopp. Curta de propósito — cerca de 10 segundos de leitura.
+const HAPPY_HOUR_CENA = (S) => {
+  const time = S.equipe.filter(Jogo.presente);
+  const ids = time.map(m => m.id);
+  const cena = 'happyhour' + (ids.length ? ':' + ids.slice(0, 4).join(':') : '');
+  const dancarino = time.find(m => m.id === 'diego') || time.find(m => !m.qa) || time[0];
+  const curioso = time.find(m => m.id === 'bruno' && m !== dancarino) || time.find(m => m !== dancarino) || dancarino;
+  const falas = [{ quem: null, cena, trilha: 'menu', sfx: 'brinde', texto: '18h30. Monitores desligados, caixa de som ligada e o chopp chegando.' }];
+  if (curioso) falas.push({ quem: curioso.id, cena, texto: 'Chopp gelado no escritório? Isso pode, chefe?' });
+  falas.push({ quem: 'juliana', cena, texto: 'Pode, e deveria ser mais vezes. Equipe que ri junto aguenta junto.' });
+  falas.push({ quem: null, cena, texto: 'Caneca na mão, música alta e dois ou três arriscando um passinho.' });
+  if (dancarino) falas.push({ quem: dancarino.id, cena, texto: 'Hoje ninguém fala de bug! Sobe o som!' });
+  falas.push({ quem: 'helio', cena, texto: 'Clima não é mimo: é gestão de pessoas reduzindo o risco do projeto.' });
+  return falas;
+};
+
 // Epílogo: poucas falas antes da tela final, conforme o resultado
 const EPILOGO = {
   vitoria: [

@@ -52,6 +52,18 @@ const Ilustracoes = (() => {
     r(x - 7, y, 15, 2, cor); r(x - 5, y - 2, 11, 2, cor); r(x - 2, y - 3, 5, 1, cor); r(x, y + 2, 1, 6, '#5a5a66');
     r(x - 2, y + 7, 5, 4, '#2a2a33'); r(x - 2, y + 11, 5, 9, '#1b1b22'); r(x - 2, y + 20, 2, 3, OUT); r(x + 1, y + 20, 2, 3, OUT);
   }
+  // caneca de chopp com espuma e bolha pulando (11x12)
+  function caneca(x, y) {
+    r(x, y, 9, 12, OUT);
+    r(x + 1, y + 1, 7, 2, '#fff6e0');                                                      // espuma
+    r(x + 1, y + 3, 7, 8, '#f0a832'); r(x + 1, y + 3, 2, 8, '#ffc86a'); r(x + 6, y + 5, 2, 6, '#c98420');
+    r(x + 9, y + 4, 2, 1, OUT); r(x + 10, y + 5, 1, 3, OUT); r(x + 9, y + 8, 2, 1, OUT);   // alça
+    if ((t + x) % 5 < 2) r(x + 3, y - 1, 1, 1, '#fff6e0');
+  }
+  // nota musical de 5x7, para a música "aparecer" no ar
+  const notaMus = (x, y, c) => { r(x, y + 4, 3, 3, c); r(x + 2, y, 1, 5, c); r(x + 3, y, 2, 2, c); };
+  const FESTA = ['#ffd23f', '#3ecf8e', '#ff5c8a', '#4da3ff'];
+
   // nuvem de briga de desenho animado
   function nuvemBriga(x0, y0) {
     for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2 + t * 0.3; circ(x0 + Math.cos(a) * 16, y0 + Math.sin(a) * 10, 9 + (hh(k, t) * 3 | 0), k % 2 ? '#e9e2d4' : '#d4ccbb'); }
@@ -358,6 +370,48 @@ const Ilustracoes = (() => {
       r(140, 18, 6, 64, '#6b4429'); r(146, 18, 46, 64, '#2a2030');   // porta entreaberta
       pessoa(b, 150, 28, 1, (t % 20) < 2 ? 'piscar' : 'normal'); cx.fillStyle = 'rgba(20,10,30,0.45)'; cx.fillRect(146, 18, 46, 64);
       if (t > 15 && t % 8 < 5) { r(156, 36, 3, 3, '#ffffff'); r(164, 36, 3, 3, '#ffffff'); txt('!', 176, 30, '#ff5c5c', 2); }
+    },
+
+    // happy hour: o escritório vira bar — chopp, caixa de som e gente dançando
+    happyhour(...ids) {
+      if (!ids.length) ids = ['ana', 'diego', 'bruno', 'carla'];
+      faixas(['#2a1b40', '#38214f', '#46275a']);
+      r(0, 86, W, 22, '#3a2a48'); r(0, 86, W, 2, '#4e3a60');                               // chão
+      // janela: a cidade acesa lá fora, já de noite
+      r(8, 12, 54, 36, OUT); r(10, 14, 50, 32, '#15183a');
+      cx.save(); cx.beginPath(); cx.rect(10, 14, 50, 32); cx.clip(); estrelas(18, 42); predios(46, '#0d1030', '#ffd25c', .45, 21); cx.restore();
+      r(34, 12, 2, 36, OUT); r(8, 28, 54, 2, OUT);
+      // cordão de luzinhas piscando no teto
+      for (let i = 0; i < 13; i++) {
+        const x = i * 16, y = 3 + Math.abs(Math.sin(i * 1.1)) * 4, on = (t + i) % 4 < 2;
+        r(x, y, 16, 1, '#5a4a6a'); r(x + 7, y + 1, 2, 3, on ? FESTA[i % 4] : '#4a3a58');
+        if (on) circ(x + 8, y + 3, 3, 'rgba(255,230,160,0.08)');
+      }
+      // mesa de reunião empurrada para o canto: barril de chopp e canecas de reserva
+      r(118, 58, 60, 4, '#6b4429'); r(118, 58, 60, 1, '#8a5a3c'); r(122, 62, 3, 26, '#4a2e1a'); r(172, 62, 3, 26, '#4a2e1a');
+      r(140, 42, 18, 16, '#b9895a'); r(140, 42, 18, 2, '#8a6a3a'); r(152, 42, 6, 16, '#8a6a3a');
+      r(139, 46, 20, 1, '#6b4a30'); r(139, 53, 20, 1, '#6b4a30'); r(136, 50, 4, 2, '#7a7a86');
+      caneca(126, 46); caneca(162, 46);
+      // caixa de som pulsando no outro canto
+      const pulso = (t % 4) < 2 ? 1 : 0;
+      r(4, 62, 24, 26, OUT); r(6, 64, 20, 22, '#2a2a36');
+      circ(16, 72, 6 + pulso, '#17171f'); circ(16, 72, 3 + pulso, '#4a4a5c'); r(10, 81, 12, 3, '#3a3a48');
+      // feixes de luz colorida varrendo a sala
+      ['rgba(255,210,63,0.10)', 'rgba(62,207,142,0.10)', 'rgba(255,92,138,0.10)', 'rgba(77,163,255,0.10)'].forEach((c, k) => {
+        const x = 96 + Math.sin(t * 0.16 + k * 1.57) * 78;
+        cx.fillStyle = c; cx.beginPath(); cx.moveTo(96, 0); cx.lineTo(x - 18, H); cx.lineTo(x + 18, H); cx.closePath(); cx.fill();
+      });
+      // notas musicais subindo pela sala
+      for (let k = 0; k < 4; k++) notaMus(22 + k * 46, 84 - ((t * 2 + k * 13) % 68), FESTA[(k + 1) % 4]);
+      // a equipe: metade brindando, metade dançando (braços para cima e passinho)
+      ids.slice(0, 4).forEach((id, i) => {
+        const danca = i % 2 === 1, onda = Math.sin((t + i * 3) / 2.2);
+        const sobe = danca ? Math.abs(onda) * 7 : 0, y = 44 - sobe;
+        const pose = danca ? (onda > 0 ? 'bravo' : passo()) : 'parado';
+        pessoa(id, 12 + i * 42, y, 1, t % 6 < 3 ? 'falar' : 'normal', pose);
+        caneca(12 + i * 42 + (pose === 'bravo' ? 25 : 0), y + (pose === 'bravo' ? 6 : 34));
+      });
+      if (t % 14 < 3) txtC('TIM-TIM!', 96, '#ffe066', 2);
     },
 
     // parcial: app no ar, mas remendado

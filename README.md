@@ -60,7 +60,7 @@ Toda ação pública (`usarAcao`, `escolher`, `fecharSemana`...) valida a etapa 
 O projeto tem **5 semanas de 6 dias úteis (30 dias)**. Cada rodada cobre **2 dias**, então são 15 rodadas (5 por fase: dias 1–10, 11–20 e 21–30), divididas em 3 fases: **Descoberta → Construção → Go-live**. Cada semana tem quatro etapas:
 
 1. **⚡ Imprevisto:** atestado, demissão, proposta de outra empresa, bug em produção etc. A chance depende do estresse e do moral da equipe e da qualidade do produto.
-2. **🧰 2 ações:** refinar requisitos, revisão por pares, atualizar o plano, documentar, treinar substituto (você escolhe quem ensina e quem aprende — nos 2 dias as duas entregam menos), folga, hora extra, contratar ou promover. Mudou de ideia? Cada ação já feita tem um botão **Trocar** que a desfaz e devolve o ponto — só enquanto você não for para a decisão.
+2. **🧰 2 ações:** refinar requisitos, revisão por pares, atualizar o plano, documentar, treinar substituto (você escolhe quem ensina e quem aprende — nos 2 dias as duas entregam menos), folga, **happy hour** (chopp pago com a verba: sobe o moral e derruba o estresse de todo mundo, e encarece a cada vez), hora extra, contratar ou promover. Mudou de ideia? Cada ação já feita tem um botão **Trocar** que a desfaz e devolve o ponto — só enquanto você não for para a decisão.
 3. **🃏 Decisão:** um personagem pede algo. Arraste a carta ou clique nos botões. Algumas escolhas têm **efeitos escondidos** que só aparecem semanas depois.
 4. **📊 Relatório:** entrega = capacidade da equipe × clareza dos requisitos × (1 − retrabalho).
 
@@ -206,5 +206,7 @@ Além das cartas, a vida acontece. Cada drama aparece **no máximo uma vez por p
 | 🕯️ Luto na Casas X | Seu Osvaldo, o porteiro de 31 anos de casa, falece. Liberar a equipe ou manter o ritmo? | MR-MPS-RH |
 | 🥊 Briga no escritório | Estresse alto vira briga com o Sr. Raimundo ou com um colega. Mediar, advertir ou demitir. | MR-MPS-RH |
 | 🗣️ Intriga na equipe | Fofoca sobre crédito do trabalho. Ignorar derruba moral e qualidade. | RH / comunicação |
+
+A ação **Happy hour** também tem cutscene própria (`HAPPY_HOUR_CENA` em `js/dados/cenas.js`): ela toca no instante em que o jogador paga a rodada de chopp, com o escritório virando bar — luzinhas no teto, barril, caixa de som pulsando e metade da equipe dançando com a caneca na mão.
 
 Os imprevistos que já existiam (atestado, pedido de demissão, proposta de outra empresa, bug em produção) também ganharam cutscene. O roteiro fica em `js/dados/cenas.js` (`DRAMAS_CENA`), as regras em `js/nucleo/regras.js` (`DRAMAS`), as ilustrações em `js/motor/ilustracoes.js` e as trilhas **Melancolia**, **Tempestade** e **Conflito** em `js/motor/audio.js` (também na Sala de música).

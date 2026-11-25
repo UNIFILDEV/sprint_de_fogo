@@ -231,6 +231,14 @@ const Som = {
     this.impacto(this.sfx, t + 0.65, 0.7);
     for (let i = 0; i < 12; i++) this.tom(2500 + Math.random() * 3000, 0.08, 'triangle', 0.02, 0.7 + Math.random() * 0.5);   // vidro
   },
+  // brinde do happy hour: duas canecas batendo e a equipe comemorando ao fundo
+  brinde() {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    [0, 0.13].forEach((dt, i) => { this.tom(2350 + i * 420, 0.45, 'triangle', 0.035, dt); this.tom(3550 + i * 500, 0.3, 'sine', 0.02, dt + 0.01); });
+    this.barulho(0.05, 0.09, 6000, this.sfx, t);
+    for (let i = 0; i < 12; i++) this.tom(280 + Math.random() * 420, 0.14, 'triangle', 0.014, 0.25 + Math.random() * 0.9);   // "eeeeh!"
+  },
   briga() {
     if (!this.on || !this.ctx) return;
     const t = this.ctx.currentTime;

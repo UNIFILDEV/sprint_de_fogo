@@ -31,6 +31,9 @@ const Jogo = (() => {
     MED_BONUS_UP: 30,           // bônus permanente de quem implanta o processo MED
     MED_DECAI: 2,               // medição envelhece quando a rodada passa sem medir nada
     MED_LOJA: 1,                // pontos de medição na rodada para liberar a Loja além do nível G
+    // HAPPY HOUR (RH): chopp no fim do dia. Sobe o moral e derruba o estresse de todo mundo,
+    //   mas sai do bolso do projeto — e cada repetição fica mais cara (o bar não é de graça).
+    HH_CUSTO: 12, HH_EXTRA: 4, HH_MORAL: 8, HH_STRESS: -14, HH_ENTREGA: -1,
   };
   // ritmo: multiplica a produção semanal · eventos: multiplica a chance de imprevistos ruins
   const DIFICULDADES = {
@@ -56,6 +59,8 @@ const Jogo = (() => {
   const presente = (m) => noTime(m) && m.ausente === 0;
   const fatorStress = (m) => m.stress >= 85 ? 0.5 : m.stress >= 65 ? 0.8 : 1;
   const cobertura = () => S.up.cross ? 0.85 : 0.5;
+  // o happy hour encarece a cada vez: a primeira rodada de chopp é mais barata que a quarta
+  const custoHH = () => CFG.HH_CUSTO + CFG.HH_EXTRA * (S ? S.hhTotal : 0);
   const faseDa = (sem) => sem <= CFG.FIM_FASE[0] ? 1 : sem <= CFG.FIM_FASE[1] ? 2 : 3;
   const nivelAtual = () => (S.up.gpr && S.up.req) ? ((S.up.med && S.up.gqa && S.up.gco) ? 'F' : 'G') : '—';
   // ---------- medição: o quanto o projeto é medido (e, por isso, enxergado) ----------
@@ -166,6 +171,18 @@ const Jogo = (() => {
       alvo: (m) => presente(m) && !m.folga,
       fazer: (m) => { m.stress = clamp(m.stress - 25, 0, 100); m.folga = true; return aplicar({ moral: 4 }); },
       txt: (m) => `${m.nome} teve folga e uma boa conversa.` },
+    // Happy hour: cuidar do clima custa dinheiro, e é por isso que ele é uma DECISÃO de gestão.
+    // Dispara a cutscene do happy hour (ver HAPPY_HOUR_CENA em dados/cenas.js).
+    { id: 'happyhour', icone: '<i class="pxi" data-i="caneca"></i>', nome: 'Happy hour', tag: 'RH', pm: 1,
+      desc: () => `Chopp no fim do dia com o time todo. Custa ${custoHH()} de verba: moral +${CFG.HH_MORAL}, estresse de todos ${CFG.HH_STRESS} e um pouco menos de entrega. 1x a cada 2 dias.`,
+      ok: () => !S.hhSemana && S.orcamento > custoHH() + 5 && S.equipe.filter(presente).length >= 2,
+      fazer: () => {
+        S.hhSemana = true;
+        const d = aplicar({ orcamento: -custoHH(), moral: CFG.HH_MORAL, stressTodos: CFG.HH_STRESS, progresso: CFG.HH_ENTREGA });
+        S.hhTotal++; emit('happyhour', S);
+        return d;
+      },
+      txt: () => 'Happy hour no escritório: caneca de chopp, música alta e ninguém falando de bug.' },
     { id: 'crunch', icone: '<i class="pxi" data-i="fogo"></i>', nome: 'Hora extra (crunch)', tag: '', pm: 0,
       desc: () => '+5% de entrega já. Todos se estressam e a qualidade cai. 1x a cada 2 dias.',
       ok: () => !S.crunchSemana,
@@ -389,7 +406,7 @@ const Jogo = (() => {
       semana: 1, fase: 1, etapa: 'intro', pa: CFG.PONTOS_ACAO, pm: 0, pmTotal: 0, ...CFG.INICIO, orcamento: CFG.INICIO.orcamento + dif.verba,
       medRodada: 0,
       equipe: equipeInicial(), up: {}, flags: {}, pendentes: [], decisoes: [], tardias: [], log: [], hist: [],
-      usadas: new Set(), crunchSemana: false, crunchTotal: 0, promovido: false, contratados: 0,
+      usadas: new Set(), crunchSemana: false, crunchTotal: 0, hhSemana: false, hhTotal: 0, promovido: false, contratados: 0,
       acoesSemana: [], evento: null, banner: null, carta: null, resultado: null, relatorio: null, saidas: [], lanc: null, fim: null,
     };
     undoPilha = [];
@@ -402,7 +419,7 @@ const Jogo = (() => {
   }
   function iniciarSemana() {
     S.fase = faseDa(S.semana);
-    S.pa = CFG.PONTOS_ACAO; S.crunchSemana = false; S.acoesSemana = []; S.banner = null;
+    S.pa = CFG.PONTOS_ACAO; S.crunchSemana = false; S.hhSemana = false; S.acoesSemana = []; S.banner = null;
     S.medRodada = 0; undoPilha = [];
     S.equipe.forEach(m => { m.folga = false; m.treinando = false; });
     S.equipe.filter(m => m.chega === S.semana).forEach(m => logar(`<i class="pxi" data-i="pessoa"></i> ${m.nome} chegou para reforçar a equipe.`, 'bom'));
@@ -438,7 +455,7 @@ const Jogo = (() => {
   }
   // ---------- trocar uma ação já escolhida (só durante a etapa de ações) ----------
   // Guardamos um instantâneo do que uma ação pode mexer e voltamos a ele.
-  const CAMPOS_UNDO = ['pa', 'pm', 'pmTotal', 'medicao', 'medRodada', 'contratados', 'promovido', 'crunchSemana', 'crunchTotal'];
+  const CAMPOS_UNDO = ['pa', 'pm', 'pmTotal', 'medicao', 'medRodada', 'contratados', 'promovido', 'crunchSemana', 'crunchTotal', 'hhSemana', 'hhTotal'];
   function instantaneo() {
     const s = { equipe: S.equipe.map(m => Object.assign({}, m)), flags: Object.assign({}, S.flags), log: S.log.length };
     ORDEM_BARS.forEach(k => { s[k] = S[k]; });
