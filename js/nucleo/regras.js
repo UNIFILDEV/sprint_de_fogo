@@ -21,6 +21,7 @@ const Jogo = (() => {
   // ---------- parâmetros de balanceamento (um lugar só) ----------
   const CFG = {
     SEMANAS: 15, FIM_FASE: [5, 10], PONTOS_ACAO: 2,   // SEMANAS = nº de rodadas (cada rodada = 2 dias úteis)
+    TREINO_ENTREGA: 0.7,   // quem ensina e quem aprende dividem os 2 dias entre projeto e treinamento
     DIAS: 30, DIAS_SEMANA: 6, DIAS_RODADA: 2,        // calendário: 5 semanas de 6 dias úteis
     META_ENTREGA: 85, META_QUALIDADE: 55, PARCIAL_ENTREGA: 65, PARCIAL_QUALIDADE: 35,
     INICIO: { progresso: 0, qualidade: 55, moral: 70, cliente: 60, orcamento: 80, clareza: 35, medicao: 0 },
@@ -105,7 +106,7 @@ const Jogo = (() => {
     let p = 0;
     for (const m of S.equipe) {
       if (m.qa || !chegou(m)) continue;
-      if (!m.saiu && m.ausente === 0) p += m.prod * fatorStress(m) * (m.folga ? 0.5 : 1);
+      if (!m.saiu && m.ausente === 0) p += m.prod * fatorStress(m) * (m.folga ? 0.5 : 1) * (m.treinando ? CFG.TREINO_ENTREGA : 1);
       else if (m.backup && presente(byId(m.backup))) p += m.prod * cobertura();
     }
     return p;
@@ -120,15 +121,21 @@ const Jogo = (() => {
   }
 
   // ---------- ações ----------
+  // Quem já está na equipe e pode aprender a cobrir a área de m.
+  // Fica de fora quem já está em treinamento nesta rodada (ninguém se divide em três).
+  function candidatosBackup(m) {
+    return S.equipe.filter(x => x !== m && presente(x) && !x.treinando && (m.qa || !x.qa));
+  }
+  // Sugestão (menos estressada) usada só como dica/atalho; a escolha é do jogador.
   function escolherBackup(m) {
-    return S.equipe.filter(x => x !== m && presente(x) && (m.qa || !x.qa)).sort((a, b) => a.stress - b.stress)[0] || null;
+    return candidatosBackup(m).sort((a, b) => a.stress - b.stress)[0] || null;
   }
   function contratar() {
     const nomes = [{ nome: 'Júlia', g: 'a' }, { nome: 'Pedro', g: 'o' }];
     const n = nomes[S.contratados]; S.contratados++;
     const chega = S.semana + (S.up.talentos ? 1 : 2);
     S.equipe.push({ id: 'novo' + S.contratados, nome: n.nome, g: n.g, papel: 'Dev Pleno · reforço', prod: 2.2 + (S.flags.onboarding ? 0.5 : 0), stress: 20,
-      doc: false, backup: null, ausente: 0, saiu: false, folga: false, modulo: 'o reforço geral', chega, novo: true });
+      doc: false, backup: null, ausente: 0, saiu: false, folga: false, treinando: false, modulo: 'o reforço geral', chega, novo: true });
     return aplicar({ orcamento: S.up.talentos ? -10 : -18 });
   }
   const ACOES = [
@@ -145,11 +152,15 @@ const Jogo = (() => {
       desc: () => 'Alguém registra como funciona a parte dela. Se sair, o impacto é menor.',
       alvo: (m) => presente(m) && !m.doc,
       fazer: (m) => { m.doc = true; return aplicar({ progresso: -1 }); }, txt: (m) => `${m.nome} documentou ${m.modulo}.` },
+    // Precisa de DUAS pessoas da equipe: quem ensina (dona da área) e quem aprende.
+    // Nos 2 dias da rodada as duas dividem o tempo entre o projeto e o treinamento,
+    // então as duas entregam menos (ver CFG.TREINO_ENTREGA em producaoBruta).
     { id: 'cross', icone: '<i class="pxi" data-i="ciclo"></i>', nome: 'Treinar substituto', tag: 'RH', pm: 1,
-      desc: () => `Alguém aprende a cobrir outra pessoa (${Math.round(cobertura() * 100)}% do trabalho se ela faltar).`,
-      alvo: (m) => noTime(m) && !m.backup && !!escolherBackup(m),
-      fazer: (m) => { m.backup = escolherBackup(m).id; return aplicar({ progresso: -1.5 }); },
-      txt: (m) => `${byId(m.backup).nome} aprendeu a cobrir ${m.modulo} (${m.nome}).` },
+      desc: () => `Escolha quem ensina e quem aprende: a segunda pessoa passa a cobrir ${Math.round(cobertura() * 100)}% do trabalho da primeira se ela faltar. Nestes 2 dias as duas entregam ${Math.round((1 - CFG.TREINO_ENTREGA) * 100)}% menos.`,
+      alvo: (m) => noTime(m) && !m.backup && !m.treinando && candidatosBackup(m).length > 0,
+      alvo2: (m, x) => !!m && !!x && candidatosBackup(m).includes(x),
+      fazer: (m, b) => { m.backup = b.id; m.treinando = true; b.treinando = true; return aplicar({ ['stress_' + m.id]: 5, ['stress_' + b.id]: 5 }); },
+      txt: (m, b) => `${b.nome} está aprendendo a cobrir ${m.modulo} com ${m.nome}: as duas pessoas entregam menos nestes 2 dias.` },
     { id: 'folga', icone: '<i class="pxi" data-i="sol"></i>', nome: 'Folga / conversa 1:1', tag: 'RH', pm: 1,
       desc: () => 'Reduz muito o estresse de uma pessoa. Ela rende metade nestes 2 dias.',
       alvo: (m) => presente(m) && !m.folga,
@@ -177,6 +188,7 @@ const Jogo = (() => {
     return a.ok ? a.ok() : true;
   }
   const alvosAcao = (a) => S.equipe.filter(a.alvo);
+  const alvos2Acao = (a, m) => a.alvo2 ? S.equipe.filter(x => a.alvo2(m, x)) : [];
 
   // ---------- perdas de pessoas ----------
   function perderMembro(m, motivo) {
@@ -392,7 +404,7 @@ const Jogo = (() => {
     S.fase = faseDa(S.semana);
     S.pa = CFG.PONTOS_ACAO; S.crunchSemana = false; S.acoesSemana = []; S.banner = null;
     S.medRodada = 0; undoPilha = [];
-    S.equipe.forEach(m => { m.folga = false; });
+    S.equipe.forEach(m => { m.folga = false; m.treinando = false; });
     S.equipe.filter(m => m.chega === S.semana).forEach(m => logar(`<i class="pxi" data-i="pessoa"></i> ${m.nome} chegou para reforçar a equipe.`, 'bom'));
     const ev = sortearEvento();
     if (ev) { S.evento = ev; S.etapa = 'evento'; emit('evento', ev); } else S.etapa = 'acoes';
@@ -405,17 +417,19 @@ const Jogo = (() => {
     S.evento = null; S.etapa = 'acoes';
     checarDerrota(); mudou();
   }
-  // alvoId é obrigatório nas ações que exigem escolher uma pessoa
-  function usarAcao(id, alvoId) {
+  // alvoId é obrigatório nas ações que exigem escolher uma pessoa;
+  // alvo2Id nas que exigem um par (ex.: treinar substituto = quem ensina + quem aprende)
+  function usarAcao(id, alvoId, alvo2Id) {
     const a = acao(id);
     if (!a || !acaoDisponivel(a)) return false;
-    let m = null;
+    let m = null, b = null;
     if (a.alvo) { m = byId(alvoId); if (!m || !a.alvo(m)) return false; }
+    if (a.alvo2) { b = byId(alvo2Id); if (!a.alvo2(m, b)) return false; }
     undoPilha.push(instantaneo());
-    const d = a.fazer(m);
+    const d = a.fazer(m, b);
     S.pa--;
     if (a.pm) { S.pm += a.pm; S.pmTotal += a.pm; d.pm = (d.pm || 0) + a.pm; }
-    const texto = a.txt(m);
+    const texto = a.txt(m, b);
     S.acoesSemana.push({ id: a.id, icone: a.icone, texto, d });
     logar(`${a.icone} ${texto}`, a.pm ? 'bom' : '');
     emit('acao', { acao: a, d });
@@ -605,7 +619,7 @@ const Jogo = (() => {
   return {
     get S() { return S; }, CFG, DIFICULDADES, BARS, ORDEM_BARS, DERROTAS, ACOES,
     novo, comecarFase, resolverEvento, usarAcao, desfazerAcao, irParaCarta, escolher, fecharSemana, proximaSemana, comprar, sairDaLoja, verFinal, escolherNaCena,
-    acao, acaoDisponivel, alvosAcao, escolherBackup, podeComprar, podeDesfazer, preverEfeitos, projecao, retrabalho, nivelAtual, licoes,
+    acao, acaoDisponivel, alvosAcao, alvos2Acao, escolherBackup, candidatosBackup, podeComprar, podeDesfazer, preverEfeitos, projecao, retrabalho, nivelAtual, licoes,
     nivelMedicao, visQualidade, lojaLiberada, grupoTravado, GRUPO_LIVRE,
     byId, chegou, noTime, presente, cobertura, media, dias, rotulo,
   };

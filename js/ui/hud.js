@@ -84,7 +84,8 @@ Object.assign(UI, (() => {
       const st = m.saiu ? '<span class="estado ruim"><i class="pxi" data-i="porta"></i> saiu</span>' : m.ausente ? `<span class="estado ruim"><i class="pxi" data-i="saude"></i> afastad${m.g}</span>` : m.folga ? '<span class="estado"><i class="pxi" data-i="sol"></i> folga</span>' : '';
       const quemCobre = m.backup ? Jogo.byId(m.backup) : null;
       const tags = (m.doc ? '<span class="chip bom" title="Conhecimento documentado"><i class="pxi" data-i="papel"></i> doc</span>' : '<span class="chip ruim" title="Conhecimento só na cabeça da pessoa"><i class="pxi" data-i="cabeca"></i> sem doc</span>')
-        + (quemCobre ? `<span class="chip bom" title="Substituto treinado"><i class="pxi" data-i="ciclo"></i> ${quemCobre.nome}</span>` : '');
+        + (quemCobre ? `<span class="chip bom" title="Substituto treinado"><i class="pxi" data-i="ciclo"></i> ${quemCobre.nome}</span>` : '')
+        + (m.treinando && !m.saiu ? '<span class="chip ruim" title="Dividindo estes 2 dias entre o projeto e o treinamento: entrega menos"><i class="pxi" data-i="ciclo"></i> em treinamento</span>' : '');
       const cor = m.stress >= 75 ? 'vermelho' : m.stress >= 50 ? 'amarelo' : 'verde';
       return `<div class="membro ${m.saiu ? 'saiu' : ''}">
         <div class="m-foto ${!m.saiu && m.stress >= 75 ? 'alerta' : ''}" style="background:${UI.fundo(m.id)}">${Pixel.tag(m.id)}</div>

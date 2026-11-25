@@ -33,7 +33,7 @@ function equipeInicial() {
     { id: 'diego', nome: 'Diego', g: 'o', papel: 'Dev Pleno · Mobile',     prod: 3.0, stress: 40, modulo: 'o app mobile' },
     { id: 'bruno', nome: 'Bruno', g: 'o', papel: 'Dev Júnior · Front-end', prod: 2.0, stress: 25, modulo: 'a vitrine do site' },
     { id: 'carla', nome: 'Carla', g: 'a', papel: 'Analista de QA',         prod: 0,   stress: 30, modulo: 'os testes', qa: true },
-  ].map(m => Object.assign({ doc: false, backup: null, ausente: 0, saiu: false, folga: false }, m));
+  ].map(m => Object.assign({ doc: false, backup: null, ausente: 0, saiu: false, folga: false, treinando: false }, m));
 }
 
 const FASES = {
@@ -49,7 +49,7 @@ const FASES = {
     texto: 'A equipe é pequena e o relógio não para. Cliente mudando escopo, gente cansada e código crescendo rápido.',
     ciclo: 'ISO/IEC/IEEE 12207 — definição de arquitetura e de projeto, implementação, integração.',
     foco: ['GPR', 'RH', 'GCO'],
-    dica: 'Se alguém sair levando todo o conhecimento na cabeça, o projeto sangra. Documente e treine substitutos.',
+    dica: 'Se alguém sair levando todo o conhecimento na cabeça, o projeto sangra. Documente e treine substitutos — mesmo que treinar custe entrega agora.',
   },
   3: {
     nome: 'Go-live', semanas: 'dias 21 a 30',

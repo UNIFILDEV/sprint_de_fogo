@@ -24,12 +24,12 @@ const Testes = (() => {
   };
   function jogarAcoes(est) {
     const S = Jogo.S, P = Jogo.presente;
-    const usar = (id, m) => Jogo.usarAcao(id, m && m.id);
+    const usar = (id, m, b) => Jogo.usarAcao(id, m && m.id, b && b.id);
     for (let k = 0; k < 6 && S.pa > 0; k++) {
       if (est.acoes === 'crunch') { if (!usar('crunch')) break; continue; }
       if (est.acoes === 'aleatorio') {
         const a = Jogo.ACOES[Math.floor(Math.random() * Jogo.ACOES.length)];
-        if (a.alvo) { const ms = Jogo.alvosAcao(a); if (ms.length) usar(a.id, ms[0]); } else usar(a.id);
+        if (a.alvo) { const ms = Jogo.alvosAcao(a); if (ms.length) usar(a.id, ms[0], a.alvo2 ? Jogo.alvos2Acao(a, ms[0])[0] : null); } else usar(a.id);
         continue;
       }
       // na rodada que fecha a fase, medir é obrigatório: sem 1 ponto de Medição a Loja
@@ -37,13 +37,13 @@ const Testes = (() => {
       if (Jogo.CFG.FIM_FASE.includes(S.semana) && !S.medRodada && usar('plano')) continue;
       const tenso = S.equipe.filter(m => P(m) && m.stress >= 65 && !m.folga).sort((a, b) => b.stress - a.stress)[0];
       const semDoc = S.equipe.find(m => P(m) && !m.doc && !m.qa);
-      const semBk = S.equipe.find(m => Jogo.noTime(m) && !m.backup && !m.qa && Jogo.escolherBackup(m));
+      const semBk = S.equipe.find(m => Jogo.noTime(m) && !m.backup && !m.treinando && !m.qa && Jogo.escolherBackup(m));
       if (tenso && usar('folga', tenso)) continue;
       if (S.clareza < 65 && usar('refinar')) continue;
       if (S.qualidade < 65 && usar('revisar')) continue;
       if (S.semana >= 4 && usar('promover')) continue;
       if (semDoc && usar('documentar', semDoc)) continue;
-      if (semBk && usar('cross', semBk)) continue;
+      if (semBk && usar('cross', semBk, Jogo.escolherBackup(semBk))) continue;
       if (S.cliente < 55 && usar('plano')) continue;
       if (S.semana >= 3 && S.semana <= 8 && S.contratados < 1 && usar('contratar')) continue;
       if (usar('revisar')) continue;
@@ -195,6 +195,37 @@ const Testes = (() => {
       if (Jogo.S.etapa !== 'acoes') return { ok: true, det: 'semana 1 sem evento: ' + Jogo.S.etapa };
       const pa = Jogo.S.pa, ok = Jogo.usarAcao('documentar') === false && Jogo.S.pa === pa;
       return { ok, det: 'pontos de ação preservados' };
+    });
+    testar('Treinar substituto: exige um par da equipe e tira entrega das duas pessoas', () => {
+      Jogo.novo(1); Jogo.comecarFase();
+      const S = Jogo.S, passos = [];
+      if (S.etapa !== 'acoes') return { ok: true, det: 'semana 1 com evento: ' + S.etapa };
+      const a = Jogo.acao('cross');
+      const quemEnsina = Jogo.alvosAcao(a)[0];
+      if (!quemEnsina) return { ok: false, det: 'ninguém disponível para ensinar' };
+      const cands = Jogo.alvos2Acao(a, quemEnsina);
+      if (!cands.length) passos.push('nenhum candidato da equipe para aprender');
+      if (cands.includes(quemEnsina)) passos.push('a própria pessoa aparece como substituta');
+      if (cands.some(x => !Jogo.noTime(x))) passos.push('candidato fora da equipe');
+      // sem o segundo alvo a ação não acontece e o ponto não é gasto
+      const pa = S.pa;
+      if (Jogo.usarAcao('cross', quemEnsina.id)) passos.push('executou sem escolher quem aprende');
+      if (S.pa !== pa) passos.push('gastou ponto de ação sem o par');
+      // capacidade da equipe antes (semana 1 não tem histórico: projeção = produção bruta)
+      const antes = Jogo.projecao();
+      const aprendiz = cands[0];
+      if (!Jogo.usarAcao('cross', quemEnsina.id, aprendiz.id)) passos.push('não deu para treinar com o par escolhido');
+      if (quemEnsina.backup !== aprendiz.id) passos.push('a cobertura não ficou com quem aprendeu');
+      if (!quemEnsina.treinando || !aprendiz.treinando) passos.push('as duas pessoas deveriam estar em treinamento');
+      if (!(Jogo.projecao() < antes)) passos.push('a entrega prevista não caiu com as duas divididas');
+      // quem já está em treinamento não pode entrar em outro par na mesma rodada
+      if (Jogo.alvos2Acao(a, quemEnsina).includes(aprendiz)) passos.push('quem já treina continua disponível');
+      if (Jogo.alvosAcao(a).includes(aprendiz)) passos.push('quem já treina pode ensinar na mesma rodada');
+      // a rodada seguinte zera o treinamento, mas a cobertura fica
+      Jogo.irParaCarta(); Jogo.escolher('nao'); Jogo.fecharSemana(); Jogo.proximaSemana();
+      if (Jogo.S.equipe.some(m => m.treinando)) passos.push('o treinamento não acabou na rodada seguinte');
+      if (Jogo.byId(quemEnsina.id).backup !== aprendiz.id) passos.push('a cobertura não ficou para as próximas rodadas');
+      return { ok: !passos.length, det: passos.join('; ') || `${Math.round((1 - Jogo.CFG.TREINO_ENTREGA) * 100)}% menos de entrega para quem ensina e quem aprende` };
     });
     testar('Medição: a qualidade só aparece quando o nível de medição sobe, e cai sem medir', () => {
       Jogo.novo(5); Jogo.comecarFase();

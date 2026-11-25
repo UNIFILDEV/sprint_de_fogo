@@ -58,10 +58,22 @@ Object.assign(UI, (() => {
     Tutor.dizer('loja', 'Aqui você transforma boas práticas em processo. O nível G (GPR + REQ) tira você do "voo às cegas" e abre as outras seções — que também pedem ao menos um ponto de Medição na rodada. Processo implantado vale até o fim do jogo!');
   }
 
+  const membroBtn = (act, m, extra = '') => `<button class="btn membro-btn" data-act="${act}">${Pixel.tag(m.id)}<span><b>${m.nome}</b><small>${m.papel} · estresse ${Math.round(m.stress)}${extra}</small></span></button>`;
+  // Passo 1: quem é o alvo da ação. Ações com par (treinar substituto) seguem para o passo 2.
   function abrirSeletor(a) {
-    abrirModal(`<h2>${a.icone} ${a.nome}</h2><p>${a.desc()}</p><p><b>Escolha quem:</b></p>
-      <div class="seletor">${Jogo.alvosAcao(a).map(m => `<button class="btn membro-btn" data-act="alvo:${a.id}:${m.id}">${Pixel.tag(m.id)}<span><b>${m.nome}</b><small>${m.papel} · estresse ${Math.round(m.stress)}${a.id === 'cross' ? ` · será coberto por ${Jogo.escolherBackup(m).nome}` : ''}</small></span></button>`).join('')}</div>
+    const titulo = a.alvo2 ? 'Quem vai ensinar (a área que ficará coberta):' : 'Escolha quem:';
+    abrirModal(`<h2>${a.icone} ${a.nome}</h2><p>${a.desc()}</p><p><b>${titulo}</b></p>
+      <div class="seletor">${Jogo.alvosAcao(a).map(m => membroBtn(`alvo:${a.id}:${m.id}`, m, a.alvo2 ? ` · ${m.modulo}` : '')).join('')}</div>
       <div class="modal-acoes"><button class="btn" data-act="fechar-modal">Cancelar</button></div>`);
+  }
+  // Passo 2: quem da equipe aprende a cobrir. As duas pessoas entregam menos na rodada.
+  function abrirSeletor2(a, alvoId) {
+    const m = Jogo.byId(alvoId), cands = Jogo.alvos2Acao(a, m);
+    abrirModal(`<h2>${a.icone} ${a.nome}</h2>
+      <p><b>${m.nome}</b> vai ensinar ${m.modulo}. <b>Quem da equipe vai aprender?</b></p>
+      <p class="sutil"><i class="pxi" data-i="info"></i> Nestes 2 dias as duas pessoas ficam divididas entre o projeto e o treinamento, então as duas entregam menos. O ganho aparece depois: se ${m.nome} faltar ou sair, quem aprendeu cobre ${Math.round(Jogo.cobertura() * 100)}% do trabalho.</p>
+      <div class="seletor">${cands.map(x => membroBtn(`alvo2:${a.id}:${m.id}:${x.id}`, x, x.backup ? ` · já cobre ${Jogo.byId(x.backup).nome}` : '')).join('')}</div>
+      <div class="modal-acoes"><button class="btn" data-act="acao:${a.id}">← Voltar</button><button class="btn" data-act="fechar-modal">Cancelar</button></div>`);
   }
 
   function abrirAjuda() {
@@ -69,7 +81,7 @@ Object.assign(UI, (() => {
     abrirModal(`<h2><i class="pxi" data-i="ajuda"></i> Como jogar</h2>
     <p>Você gerencia o projeto do novo app da <b>Casas X</b>. Faltam ${C.DIAS} dias úteis (5 semanas de 6 dias) para a Black Friday. Cada rodada cobre 2 dias e tem 4 etapas:</p>
     <div class="caixa"><b><i class="pxi" data-i="raio"></i> 1. Imprevisto</b> — pode acontecer algo (atestado, demissão, bug...). A chance depende do estado da equipe e do projeto.</div>
-    <div class="caixa"><b><i class="pxi" data-i="ferramentas"></i> 2. Ações</b> — você tem ${C.PONTOS_ACAO} pontos: refinar requisitos, revisar código, documentar, treinar substitutos, dar folga, hora extra, contratar...</div>
+    <div class="caixa"><b><i class="pxi" data-i="ferramentas"></i> 2. Ações</b> — você tem ${C.PONTOS_ACAO} pontos: refinar requisitos, revisar código, documentar, treinar um substituto (duas pessoas da equipe, que entregam menos nesses 2 dias), dar folga, hora extra, contratar...</div>
     <div class="caixa"><b><i class="pxi" data-i="carta"></i> 3. Decisão</b> — um personagem pede algo. Arraste a carta para a esquerda ou direita (ou use os botões). Algumas escolhas só cobram a conta dias depois!</div>
     <div class="caixa"><b><i class="pxi" data-i="grafico"></i> 4. Relatório</b> — a equipe produz conforme sua capacidade, a clareza dos requisitos e o retrabalho.</div>
     <p>Boas práticas rendem <b><i class="pxi" data-i="estrela"></i> Pontos de Maturidade</b>. Ao fim das fases 1 e 2 você implanta processos do <b>MR-MPS-SW</b> (níveis G e F) e práticas de gestão de pessoas, que mudam as regras do jogo.</p>
@@ -200,5 +212,5 @@ Object.assign(UI, (() => {
     Pixel.animar();
   }
 
-  return { abrirModal, fecharModal, modalAberto, abrirIntroFase, abrirLoja, desenharLoja, abrirSeletor, abrirAjuda, abrirCreditos, abrirPausa, abrirSalaMusica, abrirLancamento, mostrarFinal, mostrarMenu };
+  return { abrirModal, fecharModal, modalAberto, abrirIntroFase, abrirLoja, desenharLoja, abrirSeletor, abrirSeletor2, abrirAjuda, abrirCreditos, abrirPausa, abrirSalaMusica, abrirLancamento, mostrarFinal, mostrarMenu };
 })());

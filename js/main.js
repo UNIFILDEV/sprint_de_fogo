@@ -130,7 +130,7 @@
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-act]');
     if (!t || t.disabled) return;
-    const [act, a1, a2] = t.dataset.act.split(':');
+    const [act, a1, a2, a3] = t.dataset.act.split(':');
     if (act !== 'press') Som.init();
     switch (act) {
       case 'press': iniciarAudioMenu(); break;
@@ -164,7 +164,8 @@
       case 'comprar': Jogo.comprar(a1); break;
       case 'acao': { const a = Jogo.acao(a1); if (a && Jogo.acaoDisponivel(a)) a.alvo ? UI.abrirSeletor(a) : Jogo.usarAcao(a1); break; }
       case 'desfazer': Jogo.desfazerAcao(+a1); break;
-      case 'alvo': UI.fecharModal(); Jogo.usarAcao(a1, a2); break;
+      case 'alvo': { const a = Jogo.acao(a1); if (a && a.alvo2) UI.abrirSeletor2(a, a2); else { UI.fecharModal(); Jogo.usarAcao(a1, a2); } break; }
+      case 'alvo2': UI.fecharModal(); Jogo.usarAcao(a1, a2, a3); break;
       case 'evento': Jogo.resolverEvento(+a1); break;
       case 'carta': Jogo.irParaCarta(); break;
       case 'escolher': UI.escolher(a1); break;
