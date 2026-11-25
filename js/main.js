@@ -165,6 +165,7 @@
         else Musica.tocar(S.etapa === 'lancamento' || (S.semana === Jogo.CFG.SEMANAS && S.etapa !== 'intro') ? 'climax' : 'fase' + S.fase);
         break;
       }
+      case 'aba': UI.abrirAba(a1); break;
       case 'pausa': if (emJogo() && !UI.modalAberto()) UI.abrirPausa(); break;
       case 'musica': Musica.alternar(); UI.prefs('musica', Musica.on ? '1' : '0'); aplicarPrefsSom(); if (t.closest('#modal')) UI.abrirPausa(); break;
       case 'som': Som.on = !Som.on; Som.aplicarVolumes(); UI.prefs('som', Som.on ? '1' : '0'); aplicarPrefsSom(); if (t.closest('#modal')) UI.abrirPausa(); break;

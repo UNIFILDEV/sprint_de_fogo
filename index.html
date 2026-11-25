@@ -35,20 +35,47 @@
     </header>
 
     <main>
-      <aside class="painel">
-        <h4>Equipe</h4>
-        <div id="equipe"></div>
+      <!-- pasta da esquerda: uma folha só (a equipe) -->
+      <aside class="pasta pasta-equipe">
+        <div class="pasta-abas">
+          <button class="aba ativa" type="button" disabled><i class="pxi" data-i="pessoas"></i><span>Equipe</span></button>
+        </div>
+        <div class="pasta-corpo">
+          <section class="folha ativa">
+            <div class="folha-rolo"><div id="equipe"></div></div>
+          </section>
+        </div>
       </aside>
+
       <div class="centro">
         <div id="etapas" class="etapas"></div>
         <section id="palco" class="palco"></section>
       </div>
-      <aside class="painel lateral">
-        <h4>Ações <small>2 por semana</small></h4>
-        <div id="acoes"></div>
-        <div id="medicao"></div>
-        <h4>Diário do projeto</h4>
-        <ul id="log"></ul>
+
+      <!-- pasta da direita: três folhas que viram ao clicar na aba -->
+      <aside class="pasta pasta-painel">
+        <div class="pasta-abas" role="tablist" aria-label="Painéis do projeto">
+          <button class="aba ativa" type="button" role="tab" id="aba-acoes" aria-controls="folha-acoes" aria-selected="true" data-act="aba:acoes">
+            <i class="pxi" data-i="ferramentas"></i><span>Ações</span><b class="aba-selo oculto" id="selo-acoes"></b></button>
+          <button class="aba" type="button" role="tab" id="aba-medicao" aria-controls="folha-medicao" aria-selected="false" data-act="aba:medicao">
+            <i class="pxi" data-i="tendencia"></i><span>Medição</span><b class="aba-selo oculto" id="selo-medicao"></b></button>
+          <button class="aba" type="button" role="tab" id="aba-diario" aria-controls="folha-diario" aria-selected="false" data-act="aba:diario">
+            <i class="pxi" data-i="livros"></i><span>Diário</span><b class="aba-selo oculto" id="selo-diario"></b></button>
+        </div>
+        <div class="pasta-corpo">
+          <section class="folha ativa" id="folha-acoes" role="tabpanel" aria-labelledby="aba-acoes">
+            <h4>Ações <small>2 por semana</small></h4>
+            <div class="folha-rolo"><div id="acoes"></div></div>
+          </section>
+          <section class="folha" id="folha-medicao" role="tabpanel" aria-labelledby="aba-medicao" hidden>
+            <h4><i class="pxi" data-i="tendencia"></i> Medição <small>(MED)</small></h4>
+            <div class="folha-rolo"><div id="medicao"></div></div>
+          </section>
+          <section class="folha" id="folha-diario" role="tabpanel" aria-labelledby="aba-diario" hidden>
+            <h4>Diário do projeto</h4>
+            <div class="folha-rolo"><ul id="log"></ul></div>
+          </section>
+        </div>
       </aside>
     </main>
   </div>

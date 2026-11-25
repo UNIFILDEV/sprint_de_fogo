@@ -7,9 +7,49 @@ Object.assign(UI, (() => {
   const $ = UI.$;
   let anterior = {};
 
+  // ---- pasta de arquivo: três folhas (Ações, Medição, Diário) e uma aba por folha ----
+  const ABAS = ['acoes', 'medicao', 'diario'];
+  let abaAtual = 'acoes', logVistos = 0, rodadaDaAba = 0;
+
+  // Troca a folha aberta. A animação gira a folha presa na lombada esquerda.
+  function abrirAba(id, calado) {
+    if (!ABAS.includes(id)) return;
+    const mudou = id !== abaAtual;
+    abaAtual = id;
+    ABAS.forEach(k => {
+      const aba = $('#aba-' + k), folha = $('#folha-' + k), ativa = k === id;
+      if (!aba || !folha) return;
+      aba.classList.toggle('ativa', ativa);
+      aba.setAttribute('aria-selected', ativa ? 'true' : 'false');
+      folha.hidden = !ativa;
+      folha.classList.remove('virando');
+    });
+    const folha = $('#folha-' + id);
+    if (folha && mudou) { void folha.offsetWidth; folha.classList.add('virando'); if (!calado) Som.whoosh(); }
+    if (id === 'diario' && Jogo.S) logVistos = Jogo.S.log.length;
+    UI.prefs('aba', id);
+    renderSelos();
+  }
+  // Selos nas abas: o que está escondido precisa se anunciar.
+  function renderSelos() {
+    const S = Jogo.S; if (!S) return;
+    const selo = (id, txt, alerta) => {
+      const el = $('#selo-' + id); if (!el) return;
+      el.classList.toggle('oculto', !txt);
+      el.classList.toggle('alerta', !!txt && !!alerta);
+      if (txt) el.textContent = txt;
+    };
+    selo('acoes', S.etapa === 'acoes' && S.pa > 0 ? String(S.pa) : '');
+    selo('medicao', S.medRodada >= Jogo.CFG.MED_LOJA ? '' : '!', true);
+    const novos = abaAtual === 'diario' ? 0 : Math.max(0, S.log.length - logVistos);
+    selo('diario', novos ? String(novos) : '');
+  }
+
   function construirHUD() {
     const B = Jogo.BARS, N = Jogo.CFG.SEMANAS, [f1, f2] = Jogo.CFG.FIM_FASE;
     anterior = {};
+    logVistos = 0; rodadaDaAba = 0;
+    abrirAba(ABAS.includes(UI.prefs('aba')) ? UI.prefs('aba') : 'acoes', true);
     $('#barras').innerHTML = Jogo.ORDEM_BARS.map(k => `<div class="gauge" data-k="${k}" title="${B[k].nome}">
       <div class="hint-dot"></div>
       <div class="g-icone"><img src="${Pixel.icone(B[k].icone, true)}" alt=""><div class="g-fill"><img src="${Pixel.icone(B[k].icone)}" alt=""></div><span class="g-q oculto">?</span></div>
@@ -106,8 +146,7 @@ Object.assign(UI, (() => {
     const cor = vis === 0 ? 'vermelho' : vis === 3 ? 'verde' : 'amarelo';
     const faixas = [['Qualidade invisível', 0], ['Qualidade em palavras', F[0]], ['Qualidade aproximada', F[1]], ['Qualidade exata + retrabalho', F[2]]];
     const mediu = S.medRodada >= Jogo.CFG.MED_LOJA;
-    $('#medicao').innerHTML = `<h4><i class="pxi" data-i="tendencia"></i> Medição (MED)</h4>
-      <div class="med-nivel"><span>nível <b>${Math.round(m)}</b>/100</span><div class="b-track"><div class="b-fill ${cor}" style="width:${m}%"></div></div></div>
+    $('#medicao').innerHTML = `<div class="med-nivel"><span>nível <b>${Math.round(m)}</b>/100</span><div class="b-track"><div class="b-fill ${cor}" style="width:${m}%"></div></div></div>
       <ul class="med-faixas">${faixas.map(([t, lim], i) => `<li class="${i === vis ? 'atual' : i < vis ? 'feita' : ''}"><i class="pxi" data-i="${i <= vis ? 'check' : 'cadeado'}"></i> ${t}${lim ? ` <small>${lim}+</small>` : ''}</li>`).join('')}</ul>
       <p class="sutil bloqueado-txt">${mediu ? `<i class="pxi" data-i="check"></i> Você mediu <b>${Math.round(S.medRodada)}</b> ponto(s) nestes 2 dias: a Loja de Maturidade abre inteira.`
         : '<i class="pxi" data-i="alerta"></i> Nenhum ponto de medição nestes 2 dias: a medição vai cair e a Loja abre só a seção <b>Nível G</b>.'}</p>
@@ -115,6 +154,7 @@ Object.assign(UI, (() => {
   }
   function renderLog() {
     $('#log').innerHTML = Jogo.S.log.slice(-40).reverse().map(l => `<li class="${l.tipo}"><span>S${l.sem}</span> ${l.txt}</li>`).join('');
+    if (abaAtual === 'diario') logVistos = Jogo.S.log.length;
   }
 
   // dicas: GPR mostra quais indicadores mudam; MED mostra a intensidade
@@ -136,6 +176,11 @@ Object.assign(UI, (() => {
     document.querySelectorAll('.gauge.hint').forEach(el => { el.classList.remove('hint'); const d = el.querySelector('.hint-dot'); d.innerHTML = ''; d.className = 'hint-dot'; });
   }
 
-  function renderHUD() { renderHeader(); renderBarras(); renderEtapas(); renderEquipe(); renderAcoes(); renderMedicao(); renderLog(); }
-  return { construirHUD, renderHUD, mostrarHint, limparHint };
+  function renderHUD() {
+    renderHeader(); renderBarras(); renderEtapas(); renderEquipe(); renderAcoes(); renderMedicao(); renderLog();
+    // começou uma rodada nova: a folha das Ações volta para cima sozinha
+    if (Jogo.S.etapa === 'acoes' && rodadaDaAba !== Jogo.S.semana) { rodadaDaAba = Jogo.S.semana; abrirAba('acoes', true); }
+    renderSelos();
+  }
+  return { construirHUD, renderHUD, abrirAba, mostrarHint, limparHint };
 })());
