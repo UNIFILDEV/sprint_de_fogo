@@ -121,6 +121,7 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 .m-foto { width: 52px; height: 52px; border-radius: 10px; border: 2px solid var(--tinta); overflow: hidden; flex-shrink: 0; }
 .m-foto canvas { width: 100%; height: 100%; }
 .m-foto.alerta { animation: alarme .8s infinite; }
+.m-foto.fora { opacity: .4; filter: grayscale(1); }
 .m-info { flex: 1; min-width: 0; }
 .m-nome { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-family: var(--px); font-size: 16px; }
 .estado { font-size: 11px; padding: 0 6px; border-radius: 6px; background: var(--papel2); border: 1px solid var(--tinta); font-family: var(--corpo); }

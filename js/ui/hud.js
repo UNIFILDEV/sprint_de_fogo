@@ -122,13 +122,16 @@ Object.assign(UI, (() => {
     $('#equipe').innerHTML = S.equipe.map(m => {
       if (!Jogo.chegou(m)) return `<div class="membro pendente"><div class="m-foto" style="background:#eee">${Pixel.tag(m.id)}</div><div class="m-info"><div class="m-nome">${m.nome}</div><small>Contratação · chega no dia ${Jogo.dias(m.chega).ini}</small></div></div>`;
       const st = m.saiu ? '<span class="estado ruim"><i class="pxi" data-i="porta"></i> saiu</span>' : m.ausente ? `<span class="estado ruim"><i class="pxi" data-i="saude"></i> afastad${m.g}</span>` : m.folga ? '<span class="estado"><i class="pxi" data-i="sol"></i> folga</span>' : '';
+      // Quem não está no time nestes 2 dias (atestado, acidente, folga) tem o retrato
+      // apagado, para o afastamento ser visível de longe e não só no título ao lado do nome.
+      const fora = !m.saiu && (m.ausente || m.folga);
       const quemCobre = m.backup ? Jogo.byId(m.backup) : null;
       const tags = (m.doc ? '<span class="chip bom" title="Conhecimento documentado"><i class="pxi" data-i="papel"></i> doc</span>' : '<span class="chip ruim" title="Conhecimento só na cabeça da pessoa"><i class="pxi" data-i="cabeca"></i> sem doc</span>')
         + (quemCobre ? `<span class="chip bom" title="Substituto treinado"><i class="pxi" data-i="ciclo"></i> ${quemCobre.nome}</span>` : '')
         + (m.treinando && !m.saiu ? '<span class="chip ruim" title="Dividindo estes 2 dias entre o projeto e o treinamento: entrega menos"><i class="pxi" data-i="ciclo"></i> em treinamento</span>' : '');
       const cor = m.stress >= 75 ? 'vermelho' : m.stress >= 50 ? 'amarelo' : 'verde';
       return `<div class="membro ${m.saiu ? 'saiu' : ''}">
-        <div class="m-foto ${!m.saiu && m.stress >= 75 ? 'alerta' : ''}" style="background:${UI.fundo(m.id)}">${Pixel.tag(m.id)}</div>
+        <div class="m-foto ${fora ? 'fora' : ''} ${!m.saiu && !fora && m.stress >= 75 ? 'alerta' : ''}" style="background:${UI.fundo(m.id)}">${Pixel.tag(m.id)}</div>
         <div class="m-info"><div class="m-nome">${m.nome}${st}</div><small>${m.papel}${numeros && !m.qa ? ` · rende ${UI.r1(m.prod)}` : ''}</small>
           ${m.saiu ? '' : `<div class="m-stress" title="Estresse"><span><i class="pxi" data-i="gota"></i>${numeros ? ' ' + Math.round(m.stress) : ''}</span><div class="b-track"><div class="b-fill ${cor}" style="width:${m.stress}%"></div></div></div>`}
           <div class="m-tags">${tags}</div></div></div>`;
