@@ -764,3 +764,27 @@ small { font-size: .9em; }
   letter-spacing: .08em;
 }
 .px-titulo { font-size: 48px; line-height: 1.15; margin: 4px 0 18px; }
+
+/* ---------- Medição: termômetro do quanto você enxerga ---------- */
+.med-nivel { display: flex; align-items: center; gap: 7px; font-family: var(--px); font-size: 13px; margin-bottom: 7px; }
+.med-nivel span { white-space: nowrap; }
+.med-faixas { list-style: none; padding: 0; margin: 0 0 7px; font-size: 12.5px; }
+.med-faixas li { color: var(--sutil); padding: 1px 0; }
+.med-faixas li .pxi { width: 1.05em; height: 1.05em; vertical-align: -0.15em; }
+.med-faixas li.feita { color: #11633f; }
+.med-faixas li.atual { color: var(--texto); background: #fff0c2; border: 2px solid var(--tinta); border-radius: 0; padding: 1px 5px; }
+.med-faixas small { opacity: .75; }
+
+/* ---------- Loja: seção trancada ---------- */
+.loja-trava { background: #fff0c2; border: 3px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta); padding: 10px 12px; margin: 0 0 14px; }
+.loja-trava ul { list-style: none; padding: 0; margin: 6px 0; font-size: 13.5px; }
+.loja-trava li { padding: 2px 0; }
+.loja-trava li .pxi { vertical-align: -0.15em; }
+.loja-trava li.feita { color: #11633f; }
+.loja-trava li.falta { color: #8c1525; }
+.loja-trava small { display: block; }
+
+/* ---------- botão "Trocar" nas ações já feitas ---------- */
+.feitas li { overflow: hidden; }
+.feitas li .trocar { float: right; margin: 0 0 4px 10px; }
+.feitas li .trocar .pxi { width: 1em; height: 1em; vertical-align: -0.12em; }

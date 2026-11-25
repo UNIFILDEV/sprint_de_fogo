@@ -23,7 +23,13 @@ const Jogo = (() => {
     SEMANAS: 15, FIM_FASE: [5, 10], PONTOS_ACAO: 2,   // SEMANAS = nº de rodadas (cada rodada = 2 dias úteis)
     DIAS: 30, DIAS_SEMANA: 6, DIAS_RODADA: 2,        // calendário: 5 semanas de 6 dias úteis
     META_ENTREGA: 85, META_QUALIDADE: 55, PARCIAL_ENTREGA: 65, PARCIAL_QUALIDADE: 35,
-    INICIO: { progresso: 0, qualidade: 55, moral: 70, cliente: 60, orcamento: 80, clareza: 35 },
+    INICIO: { progresso: 0, qualidade: 55, moral: 70, cliente: 60, orcamento: 80, clareza: 35, medicao: 0 },
+    // MEDIÇÃO (MED): quanto maior, mais você enxerga a qualidade do produto.
+    //   abaixo de MED_FAIXAS[0] → qualidade invisível · [0] palavras · [1] aproximada · [2] número exato + retrabalho
+    MED_FAIXAS: [25, 50, 75],   // limiares das faixas de visibilidade
+    MED_BONUS_UP: 30,           // bônus permanente de quem implanta o processo MED
+    MED_DECAI: 2,               // medição envelhece quando a rodada passa sem medir nada
+    MED_LOJA: 1,                // pontos de medição na rodada para liberar a Loja além do nível G
   };
   // ritmo: multiplica a produção semanal · eventos: multiplica a chance de imprevistos ruins
   const DIFICULDADES = {
@@ -42,6 +48,7 @@ const Jogo = (() => {
   const ORDEM_BARS = Object.keys(BARS);
 
   let S = null;
+  let undoPilha = [];   // instantâneos para trocar uma ação da rodada
   const byId = (id) => S ? S.equipe.find(m => m.id === id) : undefined;   // seguro antes de a partida começar (prólogo)
   const chegou = (m) => !m.chega || m.chega <= S.semana;
   const noTime = (m) => !!m && !m.saiu && chegou(m);
@@ -50,6 +57,16 @@ const Jogo = (() => {
   const cobertura = () => S.up.cross ? 0.85 : 0.5;
   const faseDa = (sem) => sem <= CFG.FIM_FASE[0] ? 1 : sem <= CFG.FIM_FASE[1] ? 2 : 3;
   const nivelAtual = () => (S.up.gpr && S.up.req) ? ((S.up.med && S.up.gqa && S.up.gco) ? 'F' : 'G') : '—';
+  // ---------- medição: o quanto o projeto é medido (e, por isso, enxergado) ----------
+  // Nível efetivo = o que foi medido na prática + o bônus de quem implantou o processo MED.
+  const nivelMedicao = () => !S ? 0 : clamp(S.medicao + (S.up.med ? CFG.MED_BONUS_UP : 0), 0, 100);
+  // Visibilidade da qualidade: 0 = invisível · 1 = palavras · 2 = aproximada · 3 = exata (com retrabalho)
+  const visQualidade = () => { const m = nivelMedicao(), F = CFG.MED_FAIXAS; return m >= F[2] ? 3 : m >= F[1] ? 2 : m >= F[0] ? 1 : 0; };
+  // Loja de Maturidade: o grupo do nível G está sempre aberto (é onde se conquista o G).
+  // Os demais grupos exigem ter medido nesta rodada E já estar no nível G.
+  const GRUPO_LIVRE = 'Nível G';
+  const lojaLiberada = () => !!S && S.medRodada >= CFG.MED_LOJA && nivelAtual() !== '—';
+  const grupoTravado = (u) => u.grupo !== GRUPO_LIVRE && !lojaLiberada();
   // calendário: a rodada t cobre 2 dias úteis (rodada 1 = dias 1–2 ... rodada 15 = dias 29–30)
   function dias(t) { const ini = (t - 1) * CFG.DIAS_RODADA + 1, fim = ini + CFG.DIAS_RODADA - 1; return { ini, fim, semana: Math.ceil(fim / CFG.DIAS_SEMANA), faltam: CFG.DIAS - ini + 1 }; }
   const rotulo = (t) => { const d = dias(t); return `Dias ${d.ini}–${d.fim}`; };
@@ -68,6 +85,7 @@ const Jogo = (() => {
       if (k === 'pm') { S.pm += v; S.pmTotal += v; d.pm = v; continue; }
       if (k === 'stressTodos') { S.equipe.filter(noTime).forEach(m => { m.stress = clamp(m.stress + v, 0, 100); }); d.stress = v; continue; }
       if (k.startsWith('stress_')) { const m = byId(k.slice(7)); if (noTime(m)) { m.stress = clamp(m.stress + v, 0, 100); d['st_' + m.nome] = v; } continue; }
+      if (k === 'medicao') { const antes = S.medicao; S.medicao = clamp(S.medicao + v, 0, 100); d.medicao = S.medicao - antes; if (d.medicao > 0) S.medRodada += d.medicao; continue; }
       if (k in BARS) { const antes = S[k]; S[k] = clamp(S[k] + v, 0, 100); d[k] = S[k] - antes; }
     }
     return d;
@@ -118,11 +136,11 @@ const Jogo = (() => {
       desc: () => 'Oficina com a Marina para detalhar e priorizar o que construir.',
       fazer: () => aplicar({ clareza: 12, cliente: 3 }), txt: () => 'Requisitos refinados com a Marina.' },
     { id: 'revisar', icone: '<i class="pxi" data-i="lupa"></i>', nome: 'Revisão por pares', tag: 'VV', pm: 1,
-      desc: () => `Revisar código antes de entregar. Qualidade +${S.up.gqa ? 8 : 5}, custa um pouco de entrega.`,
-      fazer: () => aplicar({ qualidade: S.up.gqa ? 8 : 5, progresso: -1 }), txt: () => 'Revisão por pares feita.' },
+      desc: () => `Revisar código antes de entregar e contar os defeitos. Qualidade +${S.up.gqa ? 8 : 5}, Medição +3, custa um pouco de entrega.`,
+      fazer: () => aplicar({ qualidade: S.up.gqa ? 8 : 5, progresso: -1, medicao: 3 }), txt: () => 'Revisão por pares feita (defeitos contados).' },
     { id: 'plano', icone: '<i class="pxi" data-i="agenda"></i>', nome: 'Atualizar o plano', tag: 'GPR', pm: 1,
-      desc: () => 'Rever estimativas e riscos e alinhar expectativas com a diretoria.',
-      fazer: () => aplicar({ cliente: 6, stressTodos: -5 }), txt: () => 'Plano atualizado e expectativas alinhadas.' },
+      desc: () => 'Rever estimativas e riscos, coletar as medidas da rodada e alinhar expectativas com a diretoria. Medição +6.',
+      fazer: () => aplicar({ cliente: 6, stressTodos: -5, medicao: 6 }), txt: () => 'Plano atualizado, medidas coletadas e expectativas alinhadas.' },
     { id: 'documentar', icone: '<i class="pxi" data-i="papel"></i>', nome: 'Documentar', tag: 'RH', pm: 1,
       desc: () => 'Alguém registra como funciona a parte dela. Se sair, o impacto é menor.',
       alvo: (m) => presente(m) && !m.doc,
@@ -357,10 +375,12 @@ const Jogo = (() => {
     S = {
       seed, dificuldade: DIFICULDADES[dificuldade] ? dificuldade : 'normal', dif,
       semana: 1, fase: 1, etapa: 'intro', pa: CFG.PONTOS_ACAO, pm: 0, pmTotal: 0, ...CFG.INICIO, orcamento: CFG.INICIO.orcamento + dif.verba,
+      medRodada: 0,
       equipe: equipeInicial(), up: {}, flags: {}, pendentes: [], decisoes: [], tardias: [], log: [], hist: [],
       usadas: new Set(), crunchSemana: false, crunchTotal: 0, promovido: false, contratados: 0,
       acoesSemana: [], evento: null, banner: null, carta: null, resultado: null, relatorio: null, saidas: [], lanc: null, fim: null,
     };
+    undoPilha = [];
     mudou();
     return S;
   }
@@ -371,6 +391,7 @@ const Jogo = (() => {
   function iniciarSemana() {
     S.fase = faseDa(S.semana);
     S.pa = CFG.PONTOS_ACAO; S.crunchSemana = false; S.acoesSemana = []; S.banner = null;
+    S.medRodada = 0; undoPilha = [];
     S.equipe.forEach(m => { m.folga = false; });
     S.equipe.filter(m => m.chega === S.semana).forEach(m => logar(`<i class="pxi" data-i="pessoa"></i> ${m.nome} chegou para reforçar a equipe.`, 'bom'));
     const ev = sortearEvento();
@@ -390,6 +411,7 @@ const Jogo = (() => {
     if (!a || !acaoDisponivel(a)) return false;
     let m = null;
     if (a.alvo) { m = byId(alvoId); if (!m || !a.alvo(m)) return false; }
+    undoPilha.push(instantaneo());
     const d = a.fazer(m);
     S.pa--;
     if (a.pm) { S.pm += a.pm; S.pmTotal += a.pm; d.pm = (d.pm || 0) + a.pm; }
@@ -400,6 +422,33 @@ const Jogo = (() => {
     checarDerrota(); mudou();
     return true;
   }
+  // ---------- trocar uma ação já escolhida (só durante a etapa de ações) ----------
+  // Guardamos um instantâneo do que uma ação pode mexer e voltamos a ele.
+  const CAMPOS_UNDO = ['pa', 'pm', 'pmTotal', 'medicao', 'medRodada', 'contratados', 'promovido', 'crunchSemana', 'crunchTotal'];
+  function instantaneo() {
+    const s = { equipe: S.equipe.map(m => Object.assign({}, m)), flags: Object.assign({}, S.flags), log: S.log.length };
+    ORDEM_BARS.forEach(k => { s[k] = S[k]; });
+    CAMPOS_UNDO.forEach(k => { s[k] = S[k]; });
+    return s;
+  }
+  function restaurar(s) {
+    ORDEM_BARS.forEach(k => { S[k] = s[k]; });
+    CAMPOS_UNDO.forEach(k => { S[k] = s[k]; });
+    S.flags = Object.assign({}, s.flags);
+    S.equipe = s.equipe.map(m => Object.assign({}, m));
+    S.log.length = s.log;
+  }
+  const podeDesfazer = (i) => !!S && S.etapa === 'acoes' && i >= 0 && i < undoPilha.length && i < S.acoesSemana.length;
+  // Desfaz a ação i e todas as que vieram depois dela, devolvendo os pontos de ação.
+  function desfazerAcao(i) {
+    if (!podeDesfazer(i)) return false;
+    const trocada = S.acoesSemana[i];
+    restaurar(undoPilha[i]);
+    undoPilha.length = i; S.acoesSemana.length = i;
+    emit('desfazer', trocada); mudou();
+    return true;
+  }
+
   function irParaCarta() {
     if (S.etapa !== 'acoes') return;
     S.carta = sortearCarta(); S.etapa = 'carta';
@@ -437,6 +486,8 @@ const Jogo = (() => {
     S.qualidade = clamp(S.qualidade + dq, 0, 100);
     // 3) requisitos envelhecem sem gerência de requisitos
     if (!S.up.req) S.clareza = clamp(S.clareza - 3, 0, 100);
+    // 3b) medição também envelhece: rodada sem medir nada é rodada perdendo visibilidade
+    if (!S.medRodada) S.medicao = clamp(S.medicao - CFG.MED_DECAI, 0, 100);
     // 4) cliente compara a entrega real com o esperado
     const esperado = S.semana / CFG.SEMANAS * 90, diff = S.progresso - esperado;
     let dc = diff < -15 ? -6 : diff < -5 ? -3 : diff >= 0 ? 2 : 0;
@@ -469,7 +520,9 @@ const Jogo = (() => {
     S.equipe.filter(m => presente(m) && m.stress >= 75).forEach(m => rel.alertas.push(`<i class="pxi" data-i="alerta"></i> ${m.nome} está no limite. Risco de atestado ou demissão.`));
     if (!S.up.req && S.clareza < 40) rel.alertas.push('<i class="pxi" data-i="ajuda"></i> A equipe parece confusa sobre o que construir...');
     if (!S.up.med && retr >= 25) rel.alertas.push('<i class="pxi" data-i="ciclo"></i> Parece que muita coisa está sendo refeita...');
-    S.hist.push({ sem: S.semana, progresso: S.progresso, qualidade: S.qualidade, clareza: S.clareza, retrabalho: retr, ganho, moral: S.moral, cliente: S.cliente });
+    if (visQualidade() === 0) rel.alertas.push('<i class="pxi" data-i="cadeado"></i> Medição baixa: ninguém sabe dizer como está a qualidade do produto.');
+    else if (!S.medRodada) rel.alertas.push('<i class="pxi" data-i="desce"></i> Nenhuma medida coletada nestes 2 dias: a medição caiu.');
+    S.hist.push({ sem: S.semana, progresso: S.progresso, qualidade: S.qualidade, clareza: S.clareza, retrabalho: retr, ganho, moral: S.moral, cliente: S.cliente, medicao: nivelMedicao() });
     S.relatorio = rel; S.etapa = 'relatorio';
     emit('semana', rel);
     checarDerrota(); mudou();
@@ -490,7 +543,7 @@ const Jogo = (() => {
     emit('compra', u); mudou();
     return true;
   }
-  const podeComprar = (u) => !S.up[u.id] && S.pm >= u.custo && (!u.requer || u.requer.every(r => S.up[r]));
+  const podeComprar = (u) => !S.up[u.id] && S.pm >= u.custo && !grupoTravado(u) && (!u.requer || u.requer.every(r => S.up[r]));
   function sairDaLoja() {
     if (S.etapa !== 'loja') return;
     S.fase = faseDa(S.semana); S.etapa = 'intro'; mudou();
@@ -532,7 +585,14 @@ const Jogo = (() => {
     else if (S.saidas.length) L.push(['RH', 'Alguém saiu, mas o conhecimento estava documentado ou coberto: o impacto foi bem menor. Isso é gestão de pessoas reduzindo risco.']);
     const est = S.hist.length ? media(S.hist.map(h => h.clareza)) : S.clareza;
     L.push(['REQ', est < 50 ? `A clareza média dos requisitos foi ${Math.round(est)}/100. Requisitos confusos reduziram a produção o tempo todo e aumentaram o retrabalho.` : `A clareza média dos requisitos foi ${Math.round(est)}/100: a equipe sabia o que construir e desperdiçou menos esforço.`]);
-    if (S.hist.length) L.push(['MED', `Em média, ${Math.round(media(S.hist.map(h => h.retrabalho)))}% do esforço virou retrabalho. ${S.up.med ? 'Com a Medição você acompanhou esse número dia a dia.' : 'Sem Medição, esse número ficou invisível durante o jogo — você só está vendo agora.'}`]);
+    if (S.hist.length) {
+      const m = Math.round(nivelMedicao()), vis = visQualidade();
+      const comoViu = vis === 3 ? `Com medição ${m}/100 você acompanhou a qualidade e o retrabalho em números, dia a dia.`
+        : vis === 2 ? `Com medição ${m}/100 você só via a qualidade por aproximação: dava para sentir a tendência, não o número.`
+        : vis === 1 ? `Com medição ${m}/100 a qualidade aparecia só em palavras ("baixo", "ok"): decisão quase no feeling.`
+        : `Com medição ${m}/100 a qualidade do produto ficou invisível a partida inteira — você só está vendo esses números agora.`;
+      L.push(['MED', `Em média, ${Math.round(media(S.hist.map(h => h.retrabalho)))}% do esforço virou retrabalho. ${comoViu} Medir é o que transforma achismo em decisão.`]);
+    }
     if (S.tardias.length) L.push(['GPR', `${S.tardias.length} consequência(s) chegaram dias depois da decisão (${S.tardias.filter(t => !t.bom).length} negativa(s)). Atalhos agradam hoje e cobram depois; registrar decisões (rastreabilidade) ajuda a entender causa e efeito.`]);
     const crunchCarta = S.decisoes.some(d => d.titulo === 'Fim de semana? Que isso?' && d.escolha.startsWith('Aprovar'));
     if (S.crunchTotal + (crunchCarta ? 3 : 0) >= 3) L.push(['RH', 'Muita hora extra: produtividade de curto prazo trocada por estresse, afastamentos e defeitos.']);
@@ -544,8 +604,9 @@ const Jogo = (() => {
 
   return {
     get S() { return S; }, CFG, DIFICULDADES, BARS, ORDEM_BARS, DERROTAS, ACOES,
-    novo, comecarFase, resolverEvento, usarAcao, irParaCarta, escolher, fecharSemana, proximaSemana, comprar, sairDaLoja, verFinal, escolherNaCena,
-    acao, acaoDisponivel, alvosAcao, escolherBackup, podeComprar, preverEfeitos, projecao, retrabalho, nivelAtual, licoes,
+    novo, comecarFase, resolverEvento, usarAcao, desfazerAcao, irParaCarta, escolher, fecharSemana, proximaSemana, comprar, sairDaLoja, verFinal, escolherNaCena,
+    acao, acaoDisponivel, alvosAcao, escolherBackup, podeComprar, podeDesfazer, preverEfeitos, projecao, retrabalho, nivelAtual, licoes,
+    nivelMedicao, visQualidade, lojaLiberada, grupoTravado, GRUPO_LIVRE,
     byId, chegou, noTime, presente, cobertura, media, dias, rotulo,
   };
 })();

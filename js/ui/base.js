@@ -20,14 +20,17 @@ const UI = {
       const v = d[k];
       if (!v) continue;
       if (k === 'pm') { chips.push(`<span class="chip pmc"><i class="pxi" data-i="estrela"></i> +${v} PM</span>`); continue; }
+      if (k === 'medicao') { chips.push(`<span class="chip ${v > 0 ? 'bom' : 'ruim'}"><i class="pxi" data-i="tendencia"></i> Medição ${(v > 0 ? '+' : '') + UI.r1(v)}</span>`); continue; }
       if (k === 'stress' || k.startsWith('st_')) {
         const nome = k === 'stress' ? 'Estresse geral' : 'Estresse ' + k.slice(3);
         chips.push(`<span class="chip ${v < 0 ? 'bom' : 'ruim'}">${nome} ${S.up.med ? (v > 0 ? '+' : '') + Math.round(v) : (v > 0 ? '<i class="pxi" data-i="sobe"></i>' : '<i class="pxi" data-i="desce"></i>')}</span>`); continue;
       }
       if (!(k in B)) continue;
       if (k === 'clareza' && !S.up.req) { chips.push('<span class="chip">Requisitos ?</span>'); continue; }
+      if (k === 'qualidade' && Jogo.visQualidade() === 0) { chips.push('<span class="chip">Qualidade ?</span>'); continue; }
       const seta = Math.abs(v) >= 8 ? (v > 0 ? '<i class="pxi" data-i="sobe"></i><i class="pxi" data-i="sobe"></i>' : '<i class="pxi" data-i="desce"></i><i class="pxi" data-i="desce"></i>') : (v > 0 ? '<i class="pxi" data-i="sobe"></i>' : '<i class="pxi" data-i="desce"></i>');
-      chips.push(`<span class="chip ${v > 0 ? 'bom' : 'ruim'}">${B[k].curto} ${S.up.med ? (v > 0 ? '+' : '') + UI.r1(v) : seta}</span>`);
+      const exato = k === 'qualidade' ? Jogo.visQualidade() === 3 : S.up.med;
+      chips.push(`<span class="chip ${v > 0 ? 'bom' : 'ruim'}">${B[k].curto} ${exato ? (v > 0 ? '+' : '') + UI.r1(v) : seta}</span>`);
     }
     return chips.length ? `<div class="deltas">${chips.join('')}</div>` : '';
   },

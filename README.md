@@ -60,11 +60,22 @@ Toda ação pública (`usarAcao`, `escolher`, `fecharSemana`...) valida a etapa 
 O projeto tem **5 semanas de 6 dias úteis (30 dias)**. Cada rodada cobre **2 dias**, então são 15 rodadas (5 por fase: dias 1–10, 11–20 e 21–30), divididas em 3 fases: **Descoberta → Construção → Go-live**. Cada semana tem quatro etapas:
 
 1. **⚡ Imprevisto:** atestado, demissão, proposta de outra empresa, bug em produção etc. A chance depende do estresse e do moral da equipe e da qualidade do produto.
-2. **🧰 2 ações:** refinar requisitos, revisão por pares, atualizar o plano, documentar, treinar substituto, folga, hora extra, contratar ou promover.
+2. **🧰 2 ações:** refinar requisitos, revisão por pares, atualizar o plano, documentar, treinar substituto, folga, hora extra, contratar ou promover. Mudou de ideia? Cada ação já feita tem um botão **Trocar** que a desfaz e devolve o ponto — só enquanto você não for para a decisão.
 3. **🃏 Decisão:** um personagem pede algo. Arraste a carta ou clique nos botões. Algumas escolhas têm **efeitos escondidos** que só aparecem semanas depois.
 4. **📊 Relatório:** entrega = capacidade da equipe × clareza dos requisitos × (1 − retrabalho).
 
-Boas práticas rendem **⭐ Pontos de Maturidade (PM)**. Ao fim das fases 1 e 2, a **Loja de Maturidade** permite implantar processos que valem pelo resto do jogo.
+Boas práticas rendem **⭐ Pontos de Maturidade (PM)**. Ao fim das fases 1 e 2, a **Loja de Maturidade** permite implantar processos que valem pelo resto do jogo. A seção **Nível G** está sempre aberta (é onde o nível G se conquista); as seções **Nível F** e **Pessoas** exigem **pelo menos 1 ponto de Medição na rodada** *e* já estar no nível G — sem dado não há como decidir onde investir o processo.
+
+**Medição (MED) é o que te deixa enxergar.** Ações e decisões que coletam dados (atualizar o plano, revisão por pares, medir defeitos, usar dados históricos, relatório de status, auditoria…) sobem o seu nível de Medição, de 0 a 100. É ele que revela a barra de **Qualidade**:
+
+| Nível de Medição | O que você vê na Qualidade |
+|---|---|
+| 0–24 | 🔒 nada: a qualidade fica invisível |
+| 25–49 | palavras: "crítico", "baixo", "ok", "alto" |
+| 50–74 | aproximação (≈50) |
+| 75–100 | número exato, retrabalho e gráfico dia a dia |
+
+Rodada que passa sem medir nada derruba o nível. Implantar o processo **MED** na loja dá +30 permanentes e impede a queda.
 
 - **Vitória (Normal):** chegar à Black Friday com pelo menos 85% de entrega e qualidade efetiva de pelo menos 55. No Fácil as metas são 80 e 50; no Difícil, 90 e 60.
 - **Conclusão parcial:** pelo menos 65% de entrega e qualidade 35.
@@ -77,7 +88,8 @@ O consultor **Hélio** dá dicas na primeira vez que cada situação aparece (d�
 | Conceito | Mecânica no jogo |
 |---|---|
 | **MR-MPS-SW, nível G** (GPR + REQ) | Upgrades da loja. Sem eles o jogador "voa às cegas": não vê o que cada escolha afeta, nem a projeção de entrega, nem a clareza dos requisitos. Os requisitos se deterioram sozinhos e as consequências tardias aparecem sem origem. |
-| **MR-MPS-SW, nível F** (MED, GQA, GCO), versão simplificada | Exige o nível G. **MED** mostra números exatos, retrabalho e gráfico. **GQA** dá +qualidade por semana. **GCO** elimina deploys da versão errada, permite rollback e dá bônus no lançamento. |
+| **MR-MPS-SW, nível F** (MED, GQA, GCO), versão simplificada | Exige o nível G **e** ter medido na rodada. **MED** dá +30 permanentes no nível de Medição (e ele para de cair), liberando números exatos, retrabalho e gráfico. **GQA** dá +qualidade por semana. **GCO** elimina deploys da versão errada, permite rollback e dá bônus no lançamento. |
+| **Medição (MED)** | Um nível de 0 a 100 que sobe com ações e decisões que coletam dados e cai nas rodadas sem medir. Quanto maior, mais fina a leitura da **Qualidade** (invisível → palavras → aproximada → exata com retrabalho). É também o que destrava as seções avançadas da Loja. |
 | **Gerência de Projetos (GPR)** | Cartas sobre estimativa, promessas sem base, replanejamento e riscos. O cliente compara a entrega real com o planejado toda semana. |
 | **Engenharia de Requisitos (REQ)** | A clareza dos requisitos multiplica a produção e aumenta ou reduz o retrabalho. Cartas tratam de priorização, protótipo, rastreabilidade e mudança de escopo com análise de impacto. |
 | **ISO/IEC/IEEE 12207** | As 3 fases seguem os processos técnicos do ciclo de vida: requisitos → arquitetura, implementação e integração → verificação, transição, validação e operação. |
@@ -123,8 +135,8 @@ Resultado medido pelos testes automáticos (% de vitórias):
 | Nível | Aplica processo | Só nível G | Só hora extra e atalhos |
 |---|---|---|---|
 | Fácil | 100% | 95% | 0% |
-| Normal | 90% | 60% | 0% |
-| Difícil | 75% | 10% | 0% |
+| Normal | 95% | 35% | 0% |
+| Difícil | 55% | 5% | 0% |
 
 São **45 cartas de situação** (15 na fase 1, 26 na fase 2 e 16 na fase 3, contando as que aparecem em mais de uma fase). Como cada partida usa só 15, duas partidas raramente se repetem. Entre as situações novas estão LGPD, acessibilidade, cliente sem agenda para validar, uso de dados históricos nas estimativas, mentoria, onboarding, auditoria de qualidade, estratégia de versionamento, relatório de status, desenho de arquitetura, retrospectiva, fornecedor que muda a API, falha de segurança, checklist de liberação e medição de defeitos.
 

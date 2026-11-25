@@ -32,6 +32,9 @@ const Testes = (() => {
         if (a.alvo) { const ms = Jogo.alvosAcao(a); if (ms.length) usar(a.id, ms[0]); } else usar(a.id);
         continue;
       }
+      // na rodada que fecha a fase, medir é obrigatório: sem 1 ponto de Medição a Loja
+      // abre só a seção do nível G (e sem medir também não se enxerga a qualidade)
+      if (Jogo.CFG.FIM_FASE.includes(S.semana) && !S.medRodada && usar('plano')) continue;
       const tenso = S.equipe.filter(m => P(m) && m.stress >= 65 && !m.folga).sort((a, b) => b.stress - a.stress)[0];
       const semDoc = S.equipe.find(m => P(m) && !m.doc && !m.qa);
       const semBk = S.equipe.find(m => Jogo.noTime(m) && !m.backup && !m.qa && Jogo.escolherBackup(m));
@@ -192,6 +195,56 @@ const Testes = (() => {
       if (Jogo.S.etapa !== 'acoes') return { ok: true, det: 'semana 1 sem evento: ' + Jogo.S.etapa };
       const pa = Jogo.S.pa, ok = Jogo.usarAcao('documentar') === false && Jogo.S.pa === pa;
       return { ok, det: 'pontos de ação preservados' };
+    });
+    testar('Medição: a qualidade só aparece quando o nível de medição sobe, e cai sem medir', () => {
+      Jogo.novo(5); Jogo.comecarFase();
+      const S = Jogo.S, F = Jogo.CFG.MED_FAIXAS, passos = [];
+      if (S.etapa !== 'acoes') return { ok: true, det: 'semana 1 com evento: ' + S.etapa };
+      if (Jogo.visQualidade() !== 0) passos.push('começou enxergando a qualidade sem medir');
+      S.medicao = F[0]; if (Jogo.visQualidade() !== 1) passos.push('faixa ' + F[0] + ' deveria mostrar em palavras');
+      S.medicao = F[1]; if (Jogo.visQualidade() !== 2) passos.push('faixa ' + F[1] + ' deveria mostrar aproximado');
+      S.medicao = F[2]; if (Jogo.visQualidade() !== 3) passos.push('faixa ' + F[2] + ' deveria mostrar exato');
+      // o processo MED implantado dá um bônus permanente
+      S.medicao = 0; S.up.med = true;
+      if (Jogo.nivelMedicao() !== Jogo.CFG.MED_BONUS_UP) passos.push('bônus do processo MED não aplicado');
+      S.up.med = false;
+      // rodada sem medir derruba a medição
+      S.medicao = 50; S.medRodada = 0;
+      Jogo.irParaCarta(); Jogo.escolher('nao'); Jogo.fecharSemana();
+      if (Jogo.S.medicao >= 50) passos.push('medição não caiu numa rodada sem medir');
+      return { ok: !passos.length, det: passos.join('; ') || `faixas ${F.join('/')} + bônus ${Jogo.CFG.MED_BONUS_UP} e decaimento ok` };
+    });
+    testar('Loja: nível F e Pessoas exigem 1 ponto de medição na rodada e o nível G', () => {
+      Jogo.novo(7);
+      const S = Jogo.S, passos = [];
+      const up = (id) => UPGRADES.find(u => u.id === id);
+      S.pm = 30; S.medRodada = 0; S.etapa = 'loja';
+      if (Jogo.lojaLiberada()) passos.push('liberou sem medir e sem nível G');
+      if (Jogo.grupoTravado(up('gpr'))) passos.push('seção do nível G deveria estar sempre aberta');
+      if (!Jogo.grupoTravado(up('carreira'))) passos.push('Pessoas deveria estar trancada sem medir');
+      if (Jogo.comprar('carreira')) passos.push('comprou em seção trancada');
+      if (!Jogo.comprar('gpr') || !Jogo.comprar('req')) passos.push('não deu para conquistar o nível G');
+      if (Jogo.lojaLiberada()) passos.push('liberou com nível G mas sem medir na rodada');
+      S.medRodada = Jogo.CFG.MED_LOJA;
+      if (!Jogo.lojaLiberada()) passos.push('não liberou com nível G e medição na rodada');
+      if (!Jogo.comprar('carreira')) passos.push('não deu para comprar depois de liberar');
+      return { ok: !passos.length, det: passos.join('; ') || 'trava e liberação da Loja ok' };
+    });
+    testar('Trocar ação: desfazer devolve o ponto e desfaz os efeitos', () => {
+      Jogo.novo(3); Jogo.comecarFase();
+      const S = Jogo.S, passos = [];
+      if (S.etapa !== 'acoes') return { ok: true, det: 'semana 1 com evento: ' + S.etapa };
+      const antes = { pa: S.pa, pm: S.pm, cliente: S.cliente, medicao: S.medicao, clareza: S.clareza, log: S.log.length };
+      if (!Jogo.usarAcao('plano')) return { ok: false, det: 'ação "plano" indisponível' };
+      if (S.pa !== antes.pa - 1) passos.push('ponto de ação não foi gasto');
+      if (!Jogo.desfazerAcao(0)) passos.push('desfazer recusado');
+      ['pa', 'pm', 'cliente', 'medicao', 'clareza'].forEach(k => { if (S[k] !== antes[k]) passos.push(k + ' não voltou (' + antes[k] + ' → ' + S[k] + ')'); });
+      if (S.log.length !== antes.log) passos.push('o diário não voltou');
+      if (S.acoesSemana.length) passos.push('a ação continua na lista da rodada');
+      // depois de sair da etapa de ações, não dá mais para trocar
+      Jogo.usarAcao('refinar'); Jogo.irParaCarta();
+      if (Jogo.desfazerAcao(0)) passos.push('deixou trocar depois de ir para a decisão');
+      return { ok: !passos.length, det: passos.join('; ') || 'ação desfeita e bloqueada fora da etapa' };
     });
     testar('Regras: ações fora da etapa certa são ignoradas', () => {
       Jogo.novo(1);

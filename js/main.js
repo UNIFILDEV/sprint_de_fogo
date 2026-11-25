@@ -74,6 +74,7 @@
   });
   Eventos.on('acao', ({ acao }) => { if (acao.pm) { Som.moeda(); FX.flutuar($('#h-pm'), `+${acao.pm} <i class="pxi" data-i="estrela"></i>`, 'pm'); } else Som.clique(); });
   Eventos.on('crunch', () => Pixel.Cenario.flash('255,140,30'));
+  Eventos.on('desfazer', () => Som.whoosh());
   Eventos.on('carta', () => Som.carta());
   Eventos.on('escolha', ({ d }) => { Som.whoosh(); if (d.pm) { Som.moeda(); FX.flutuar($('#h-pm'), `+${d.pm} <i class="pxi" data-i="estrela"></i>`, 'pm'); } });
   Eventos.on('membro-saiu', () => { Som.silencio(); FX.tremer(true); });
@@ -162,6 +163,7 @@
       case 'loja-ok': UI.fecharModal(); Tutor.fechar(); Jogo.sairDaLoja(); break;
       case 'comprar': Jogo.comprar(a1); break;
       case 'acao': { const a = Jogo.acao(a1); if (a && Jogo.acaoDisponivel(a)) a.alvo ? UI.abrirSeletor(a) : Jogo.usarAcao(a1); break; }
+      case 'desfazer': Jogo.desfazerAcao(+a1); break;
       case 'alvo': UI.fecharModal(); Jogo.usarAcao(a1, a2); break;
       case 'evento': Jogo.resolverEvento(+a1); break;
       case 'carta': Jogo.irParaCarta(); break;

@@ -28,12 +28,13 @@ Object.assign(UI, (() => {
   }
   function telaAcoes(S) {
     const b = S.banner;
-    if (S.etapa === 'acoes') Tutor.dizer('acoes', 'A cada 2 dias você tem 2 ações. As marcadas com estrela são boas práticas e rendem Pontos de Maturidade. Que tal começar refinando os requisitos?', '#acoes');
+    if (S.etapa === 'acoes') Tutor.dizer('acoes', 'A cada 2 dias você tem 2 ações. As marcadas com estrela são boas práticas e rendem Pontos de Maturidade. Mudou de ideia? Use o botão "Trocar" na ação já feita antes de ir para a decisão.', '#acoes');
     return `${b ? `<div class="banner ${b.tipo}"><b>${b.titulo}:</b> ${b.txt}</div>` : ''}
       <div class="quadro" style="text-align:center"><div class="fase-num">FASE ${S.fase} · ${FASES[S.fase].nome.toUpperCase()}</div>
       ${S.semana === Jogo.CFG.SEMANAS ? '<div class="evento-tag"><i class="pxi" data-i="fogo"></i> RETA FINAL</div>' : ''}<h2>${Jogo.rotulo(S.semana)}</h2><div class="fase-num">SEMANA ${Jogo.dias(S.semana).semana} DE ${Jogo.CFG.DIAS / Jogo.CFG.DIAS_SEMANA} · FALTAM ${Jogo.dias(S.semana).faltam} DIAS</div>
       ${S.pa > 0 ? `<p>Você tem <b>${S.pa}</b> ponto${S.pa === 1 ? '' : 's'} de ação. Escolha no painel <b>Ações</b> <span class="seta-acoes"><i class="pxi" data-i="play"></i></span></p>` : '<p><b>Pontos de ação usados!</b> Hora de decidir.</p>'}
-      ${S.acoesSemana.length ? `<ul class="feitas">${S.acoesSemana.map(x => `<li>${x.icone} ${x.texto}${UI.fmtDeltas(x.d)}</li>`).join('')}</ul>` : ''}
+      ${S.acoesSemana.length ? `<ul class="feitas">${S.acoesSemana.map((x, i) => `<li>${S.etapa === 'acoes'
+        ? `<button class="btn mini trocar" data-act="desfazer:${i}" title="Desfazer esta ação e escolher outra">Trocar <i class="pxi" data-i="volta"></i></button>` : ''}${x.icone} ${x.texto}${UI.fmtDeltas(x.d)}</li>`).join('')}</ul>` : ''}
       <button class="btn cheio ${S.pa === 0 ? 'primario pulsar' : ''}" data-act="carta">${S.pa > 0 ? 'Pular ações e ir' : 'Ir'} para a decisão →</button></div>`;
   }
   function telaCarta(S) {
@@ -72,6 +73,7 @@ Object.assign(UI, (() => {
     Tutor.dizer('relatorio', 'Este é o relatório destes 2 dias. Sem Medição você só vê aproximações e as consequências tardias chegam sem origem. Na Loja de Maturidade isso muda.');
     return `<div class="quadro"><h2><i class="pxi" data-i="grafico"></i> Relatório · ${Jogo.rotulo(r.sem).toLowerCase()}</h2>${prodTxt}${cliTxt}${tard}
       ${r.alertas.length ? `<ul class="alertas">${r.alertas.map(a => `<li>${a}</li>`).join('')}</ul>` : ''}
+      ${fimFase && !Jogo.lojaLiberada() ? `<p class="sutil"><i class="pxi" data-i="cadeado"></i> A Loja de Maturidade vai abrir só a seção <b>Nível G</b>: ela exige ${Jogo.CFG.MED_LOJA} ponto de Medição nesta rodada e o nível MPS G.</p>` : ''}
       <button class="btn primario cheio" data-act="proxima">${ultima ? '<i class="pxi" data-i="carrinho"></i> Chegou a Black Friday! →' : fimFase ? '<i class="pxi" data-i="estrela"></i> Fim da fase: Loja de Maturidade →' : 'Próximos dias →'}</button></div>`;
   }
 

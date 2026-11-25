@@ -42,7 +42,7 @@ const FASES = {
     texto: 'A Casas X quer um app e um e-commerce novos antes da Black Friday. Ninguém sabe direito o que construir. É hora de entender o que o cliente precisa e planejar o projeto.',
     ciclo: 'ISO/IEC/IEEE 12207 — análise do negócio, definição de necessidades e requisitos das partes interessadas, definição de requisitos.',
     foco: ['REQ', 'GPR'],
-    dica: 'Requisitos pouco claros fazem a equipe produzir menos e refazer mais. Ações de processo rendem <i class="pxi" data-i="estrela"></i> Pontos de Maturidade.',
+    dica: 'Requisitos pouco claros fazem a equipe produzir menos e refazer mais. Ações de processo rendem <i class="pxi" data-i="estrela"></i> Pontos de Maturidade. E sem medir, você nem vê a qualidade do que está construindo.',
   },
   2: {
     nome: 'Construção', semanas: 'dias 11 a 20',
@@ -70,7 +70,7 @@ const UPGRADES = [
     efeito: 'A clareza dos requisitos fica visível e para de cair sozinha. Mudanças de escopo custam menos. Consequências tardias passam a mostrar a decisão que as causou.' },
   { id: 'med', grupo: 'Nível F', custo: 2, conceito: 'MED', nome: 'Medição', requer: ['gpr', 'req'],
     desc: 'Coletar e analisar medidas do projeto e do processo.',
-    efeito: 'Números exatos nos indicadores, retrabalho visível e gráfico dia a dia. As previsões passam a mostrar a intensidade (<i class="pxi" data-i="sobe"></i><i class="pxi" data-i="desce"></i>).' },
+    efeito: '+30 no nível de Medição para sempre (e ele para de cair). Números exatos nos indicadores, retrabalho visível e gráfico dia a dia. As previsões passam a mostrar a intensidade (<i class="pxi" data-i="sobe"></i><i class="pxi" data-i="desce"></i>).' },
   { id: 'gqa', grupo: 'Nível F', custo: 3, conceito: 'GQA', nome: 'Garantia da Qualidade', requer: ['gpr', 'req'],
     desc: 'Avaliar objetivamente se processos e produtos seguem o combinado.',
     efeito: '+2 de qualidade a cada 2 dias e revisões por pares mais eficazes.' },
@@ -96,7 +96,7 @@ const membro = (s, id) => s.equipe.find(x => x.id === id);
    sim = opção da direita | nao = opção da esquerda
    ef: efeitos imediatos (objeto ou função s => objeto)
        chaves: progresso, qualidade, moral, cliente, orcamento, clareza,
-               pm, stressTodos, stress_<id>, flag, extra (função)
+               medicao, pm, stressTodos, stress_<id>, flag, extra (função)
    atraso: efeitos que só aparecem dias depois (sem = nº de rodadas de 2 dias)
    --------------------------------------------------------- */
 const CARTAS = [
@@ -145,7 +145,7 @@ const CARTAS = [
     nao: { rotulo: 'Chuta aí', ef: { progresso: 1 },
       res: 'A Ana chutou "uns 10 dias". Ninguém questionou.',
       atraso: [{ sem: 4, ef: { moral: -8, cliente: -4 }, msg: 'O prazo chutado era impossível: equipe atrasada e frustrada.' }] },
-    sim: { rotulo: 'Estimar com o time', ef: { progresso: -1, moral: 4, pm: 1 },
+    sim: { rotulo: 'Estimar com o time', ef: { progresso: -1, moral: 4, pm: 1, medicao: 5 },
       res: 'O time quebrou o trabalho em partes e estimou cada uma.',
       atraso: [{ sem: 4, ef: { cliente: 5 }, msg: 'Estimativas realistas: os marcos combinados foram cumpridos.' }] } },
 
@@ -164,7 +164,7 @@ const CARTAS = [
     licao: 'Conhecer as competências e a carga da equipe é a base para alocar pessoas e planejar capacitação.',
     nao: { rotulo: 'Não precisa', ef: {},
       res: 'Você continua avaliando a equipe "no olho".' },
-    sim: { rotulo: 'Mapear competências', ef: { orcamento: -3, pm: 1, flag: 'mapa' },
+    sim: { rotulo: 'Mapear competências', ef: { orcamento: -3, pm: 1, medicao: 4, flag: 'mapa' },
       res: 'Agora você vê o estresse e o rendimento de cada pessoa em números.' } },
 
   { id: 'framework', fases: [1, 2], quem: 'diego', conceito: 'CICLO', titulo: 'Framework da moda',
@@ -256,8 +256,8 @@ const CARTAS = [
     licao: 'Medição fornece dados objetivos para decisões de projeto e para a melhoria do processo.',
     nao: { rotulo: 'Achismo funciona', ef: {},
       res: 'Você segue confiando na intuição.' },
-    sim: { rotulo: 'Começar a medir', ef: { progresso: -1, pm: 2 },
-      res: 'Primeiras medições coletadas. Implante MED na Loja de Maturidade para ver os gráficos.' } },
+    sim: { rotulo: 'Começar a medir', ef: { progresso: -1, pm: 2, medicao: 20 },
+      res: 'Primeiras medições coletadas: entrega e retrabalho agora têm número. Implante MED na Loja de Maturidade para medir sem esforço.' } },
 
   { id: 'freelancer', fases: [2], quem: 'raimundo', conceito: 'AQU', titulo: 'Freelancer barato',
     texto: '"Contrata um freelancer pra acelerar o front-end. Achei um baratinho!"',
@@ -399,7 +399,7 @@ const CARTAS = [
     nao: { rotulo: 'Cada projeto é único', ef: {},
       res: 'As estimativas saem da intuição.',
       atraso: [{ sem: 3, ef: { cliente: -5 }, msg: 'A estimativa otimista estourou: a fase atrasou.' }] },
-    sim: { rotulo: 'Usar dados históricos', ef: { progresso: -1, cliente: 3, pm: 1 },
+    sim: { rotulo: 'Usar dados históricos', ef: { progresso: -1, cliente: 3, pm: 1, medicao: 10 },
       res: 'O histórico mostrou que projetos parecidos levaram 30% a mais do que o previsto. O plano foi ajustado.',
       atraso: [{ sem: 3, ef: { cliente: 4, moral: 3 }, msg: 'As estimativas baseadas em dados históricos acertaram o marco da fase.' }] } },
 
@@ -435,7 +435,7 @@ const CARTAS = [
     nao: { rotulo: 'Confio no time', ef: {},
       res: 'Sem auditoria esta semana.',
       atraso: [{ sem: 3, ef: { qualidade: -6 }, msg: 'Ninguém percebeu que as revisões de código tinham parado de acontecer.' }] },
-    sim: { rotulo: 'Pode auditar', ef: { progresso: -1, qualidade: 5, pm: 1 },
+    sim: { rotulo: 'Pode auditar', ef: { progresso: -1, qualidade: 5, pm: 1, medicao: 6 },
       res: 'A auditoria achou revisões sendo puladas e um requisito sem aprovação. Corrigido a tempo.' } },
 
   { id: 'branches', fases: [2], quem: 'diego', conceito: 'GCO', titulo: 'Cada um do seu jeito',
@@ -453,7 +453,7 @@ const CARTAS = [
     licao: 'Monitorar o projeto e comunicar o progresso às partes interessadas é atividade central da Gerência de Projetos.',
     nao: { rotulo: 'Não dá tempo', ef: { cliente: -6 },
       res: 'O Sr. Raimundo saiu batendo a porta.' },
-    sim: { rotulo: 'Relatório semanal de progresso', ef: { progresso: -1, cliente: 6, pm: 1 },
+    sim: { rotulo: 'Relatório semanal de progresso', ef: { progresso: -1, cliente: 6, pm: 1, medicao: 8 },
       res: 'Uma página por semana: o que foi feito, riscos e próximos passos. A diretoria se acalmou.' } },
 
   { id: 'arquitetura', fases: [2], quem: 'diego', conceito: 'CICLO', titulo: 'Desenhar antes de construir',
@@ -501,7 +501,7 @@ const CARTAS = [
     nao: { rotulo: 'Burocracia', ef: {},
       res: 'Cada deploy continua do jeito de quem faz.',
       atraso: [{ sem: 1, ef: { qualidade: -5 }, msg: 'Um deploy subiu sem a migração do banco. O checklist teria pegado.' }] },
-    sim: { rotulo: 'Usar sempre', ef: { progresso: -1, qualidade: 5, pm: 1, flag: 'checklist' },
+    sim: { rotulo: 'Usar sempre', ef: { progresso: -1, qualidade: 5, pm: 1, medicao: 5, flag: 'checklist' },
       res: 'Deploys previsíveis. O checklist vai pesar a favor no dia D.' } },
 
   { id: 'defeitos', fases: [3], quem: 'helio', conceito: 'MED', titulo: 'Dá para lançar?',
@@ -509,6 +509,6 @@ const CARTAS = [
     licao: 'Indicadores objetivos (como defeitos por semana) apoiam a decisão de liberar ou não uma versão.',
     nao: { rotulo: 'No feeling', ef: {},
       res: 'A decisão de lançar vai ser no feeling.' },
-    sim: { rotulo: 'Medir defeitos', ef: { progresso: -1, qualidade: 2, pm: 2 },
+    sim: { rotulo: 'Medir defeitos', ef: { progresso: -1, qualidade: 2, pm: 2, medicao: 18 },
       res: 'A curva de defeitos começou a cair: sinal de que o produto está estabilizando.' } },
 ];

@@ -28,16 +28,26 @@ Object.assign(UI, (() => {
   function desenharLoja() {
     const S = Jogo.S, n = Jogo.nivelAtual();
     const desc = { 'Nível G': 'MR-MPS-SW · nível G (Parcialmente Gerenciado): GPR + REQ', 'Nível F': 'MR-MPS-SW · nível F (Gerenciado) — versão simplificada: exige o nível G', 'Pessoas': 'Práticas de gestão de pessoas (MR-MPS-RH)' };
+    // A seção do nível G está sempre aberta (é onde o G se conquista). As outras exigem
+    // ter medido nesta rodada e já estar no nível G.
+    const liberada = Jogo.lojaLiberada(), mediu = S.medRodada >= Jogo.CFG.MED_LOJA, temG = n !== '—';
+    const item = (ok, txt) => `<li class="${ok ? 'feita' : 'falta'}"><i class="pxi" data-i="${ok ? 'check' : 'xis'}"></i> ${txt}</li>`;
+    const trava = `<div class="loja-trava"><b><i class="pxi" data-i="cadeado"></i> Seção trancada</b>
+      <ul>${item(mediu, `Pelo menos ${Jogo.CFG.MED_LOJA} ponto de Medição na rodada — ${mediu ? `você mediu ${Math.round(S.medRodada)}` : 'nenhuma medida foi coletada nestes 2 dias'}`)}
+      ${item(temG, `Nível MR-MPS-SW G — ${temG ? `você está no nível ${n}` : 'implante GPR + REQ na seção acima'}`)}</ul>
+      <small>Sem medir, não há dado para decidir onde investir o processo. É assim no MPS.BR também.</small></div>`;
     const scroll = modalAberto() ? $('#modal-box').scrollTop : 0;
     abrirModal(`<h2><i class="pxi" data-i="estrela"></i> Loja de Maturidade <small>fim da fase ${S.fase}</small></h2>
       <p>Boas práticas renderam <b>Pontos de Maturidade</b>. Gaste-os para implantar processos que valem pelo resto do projeto.</p>
       <div class="loja-topo"><div class="pm-grande"><i class="pxi" data-i="estrela"></i> ${S.pm} PM</div><div>Nível de maturidade: <b class="nivel-${n}">${n === '—' ? 'nenhum (voando às cegas)' : n}</b></div></div>
-      ${Object.keys(desc).map(g => `<h3 class="loja-grupo">${g} <small>${desc[g]}</small></h3><div class="loja-grid">${UPGRADES.filter(u => u.grupo === g).map(u => {
-        const comprado = S.up[u.id], bloqueado = u.requer && !u.requer.every(r => S.up[r]), pode = Jogo.podeComprar(u);
+      ${Object.keys(desc).map(g => `<h3 class="loja-grupo">${g} <small>${desc[g]}</small></h3>${g === Jogo.GRUPO_LIVRE || liberada ? '' : trava}<div class="loja-grid">${UPGRADES.filter(u => u.grupo === g).map(u => {
+        const comprado = S.up[u.id], travado = Jogo.grupoTravado(u), bloqueado = travado || (u.requer && !u.requer.every(r => S.up[r])), pode = Jogo.podeComprar(u);
         return `<div class="up ${comprado ? 'comprado' : ''} ${bloqueado ? 'bloqueado' : ''}">
           <div class="up-topo"><b>${u.nome}</b><span class="tag">${u.conceito}</span></div>
           <div class="up-desc">${u.desc}</div><div class="up-ef">${u.efeito}</div>
-          ${comprado ? '<div class="up-ok"><i class="pxi" data-i="check"></i> Implantado</div>' : bloqueado ? '<div class="up-lock"><i class="pxi" data-i="cadeado"></i> Requer o nível G (GPR + REQ)</div>'
+          ${comprado ? '<div class="up-ok"><i class="pxi" data-i="check"></i> Implantado</div>'
+            : travado ? '<div class="up-lock"><i class="pxi" data-i="cadeado"></i> Seção trancada (veja os requisitos acima)</div>'
+            : bloqueado ? '<div class="up-lock"><i class="pxi" data-i="cadeado"></i> Requer o nível G (GPR + REQ)</div>'
             : `<button class="btn ${pode ? 'primario' : ''}" data-act="comprar:${u.id}" ${pode ? '' : 'disabled'}>Implantar · <i class="pxi" data-i="estrela"></i> ${u.custo}</button>`}
         </div>`; }).join('')}</div>`).join('')}
       <div class="modal-acoes"><button class="btn primario grande" data-act="loja-ok">Continuar para a fase ${S.fase + 1} →</button></div>`, 'larga');
@@ -45,7 +55,7 @@ Object.assign(UI, (() => {
   }
   function abrirLoja() {
     desenharLoja();
-    Tutor.dizer('loja', 'Aqui você transforma boas práticas em processo. O nível G (GPR + REQ) tira você do "voo às cegas". Processo implantado vale até o fim do jogo!');
+    Tutor.dizer('loja', 'Aqui você transforma boas práticas em processo. O nível G (GPR + REQ) tira você do "voo às cegas" e abre as outras seções — que também pedem ao menos um ponto de Medição na rodada. Processo implantado vale até o fim do jogo!');
   }
 
   function abrirSeletor(a) {
@@ -63,6 +73,9 @@ Object.assign(UI, (() => {
     <div class="caixa"><b><i class="pxi" data-i="carta"></i> 3. Decisão</b> — um personagem pede algo. Arraste a carta para a esquerda ou direita (ou use os botões). Algumas escolhas só cobram a conta dias depois!</div>
     <div class="caixa"><b><i class="pxi" data-i="grafico"></i> 4. Relatório</b> — a equipe produz conforme sua capacidade, a clareza dos requisitos e o retrabalho.</div>
     <p>Boas práticas rendem <b><i class="pxi" data-i="estrela"></i> Pontos de Maturidade</b>. Ao fim das fases 1 e 2 você implanta processos do <b>MR-MPS-SW</b> (níveis G e F) e práticas de gestão de pessoas, que mudam as regras do jogo.</p>
+    <div class="caixa"><b><i class="pxi" data-i="tendencia"></i> Medição</b> — ações e decisões que coletam dados sobem o seu <b>nível de Medição</b>. É ele que revela a <b>Qualidade</b>: abaixo de ${C.MED_FAIXAS[0]} você não vê nada, a partir de ${C.MED_FAIXAS[0]} vê em palavras, de ${C.MED_FAIXAS[1]} por aproximação e de ${C.MED_FAIXAS[2]} o número exato com o retrabalho. Rodada sem medir, o nível cai.</div>
+    <div class="caixa"><b><i class="pxi" data-i="cadeado"></i> Loja de Maturidade</b> — a seção <b>Nível G</b> está sempre aberta. As seções <b>Nível F</b> e <b>Pessoas</b> exigem ${C.MED_LOJA} ponto de Medição na rodada <i>e</i> já estar no nível G.</div>
+    <div class="caixa"><b><i class="pxi" data-i="volta"></i> Mudou de ideia?</b> — enquanto estiver na etapa de ações, cada ação já feita tem um botão <b>Trocar</b>: ele desfaz a ação e devolve o ponto. Depois de ir para a decisão, não dá mais.</div>
     <p><b><i class="pxi" data-i="trofeu"></i> Vitória:</b> chegar à Black Friday com ≥ ${C.META_ENTREGA}% de entrega e qualidade efetiva ≥ ${C.META_QUALIDADE}.<br>
     <b><i class="pxi" data-i="caveira"></i> Derrota:</b> moral, cliente, verba ou qualidade chegam a zero, ou o app cai no dia D.</p>
     <p class="sutil">Atalhos: ← e → escolhem na carta · Enter avança · Esc abre o menu.</p>

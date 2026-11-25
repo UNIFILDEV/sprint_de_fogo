@@ -17,28 +17,40 @@ Object.assign(UI, (() => {
     $('#trilha').innerHTML = Array.from({ length: N }, (_, i) => `<span class="f${i < f1 ? 1 : i < f2 ? 2 : 3}${(i + 1) % 3 === 0 ? ' fim-semana' : ''}" title="${Jogo.rotulo(i + 1)}"></span>`).join('') + '<span class="bf" title="Black Friday"></span>';
   }
 
+  const palavra = (v) => v < 25 ? '<b class="mal">crítico</b>' : v < 50 ? 'baixo' : v < 75 ? 'ok' : 'alto';
+  // Qualidade é o indicador que só a MEDIÇÃO revela: quanto maior o nível, mais fino o que você vê.
+  const qualidadeOculta = () => Jogo.visQualidade() === 0;
+  const qualidadeExata = () => Jogo.visQualidade() === 3;
   function valorBarra(k) {
     const S = Jogo.S, v = S[k];
     if (k === 'clareza' && !S.up.req) return '<i class="pxi" data-i="cadeado"></i> REQ';
+    if (k === 'qualidade') {
+      const vis = Jogo.visQualidade();
+      if (vis === 0) return '<i class="pxi" data-i="cadeado"></i> MED';
+      if (vis === 1) return palavra(v);
+      if (vis === 2) return '<b>≈' + Math.round(v / 10) * 10 + '</b>';
+      return '<b>' + Math.round(v) + '</b>';
+    }
     if (S.up.med) return '<b>' + Math.round(v) + (k === 'progresso' ? '%' : '') + '</b>';
     if (k === 'progresso') return '<b>≈' + Math.round(v / 10) * 10 + '%</b>';
-    return v < 25 ? '<b class="mal">crítico</b>' : v < 50 ? 'baixo' : v < 75 ? 'ok' : 'alto';
+    return palavra(v);
   }
   function renderBarras() {
     const S = Jogo.S;
     Jogo.ORDEM_BARS.forEach(k => {
       const el = document.querySelector(`.gauge[data-k="${k}"]`); if (!el) return;
-      const v = S[k], oculto = k === 'clareza' && !S.up.req;
+      const v = S[k], oculto = (k === 'clareza' && !S.up.req) || (k === 'qualidade' && qualidadeOculta());
       el.querySelector('.g-fill').style.height = (oculto ? 0 : v) + '%';
       el.querySelector('.g-q').classList.toggle('oculto', !oculto);
       let val = valorBarra(k);
       if (k === 'progresso' && S.up.gpr) { const pj = Jogo.projecao(); val += `<br><small>proj. <b class="${pj >= Jogo.CFG.META_ENTREGA ? 'ok' : 'mal'}">${Math.round(pj)}%</b></small>`; }
-      if (k === 'qualidade' && S.up.med) { const rt = Jogo.retrabalho(); val += `<br><small>retrab. <b class="${rt > 20 ? 'mal' : 'ok'}">${rt}%</b></small>`; }
+      if (k === 'qualidade' && qualidadeExata()) { const rt = Jogo.retrabalho(); val += `<br><small>retrab. <b class="${rt > 20 ? 'mal' : 'ok'}">${rt}%</b></small>`; }
       el.querySelector('.g-val').innerHTML = val;
       el.classList.toggle('critico', k !== 'progresso' && k !== 'clareza' && v < 20);
       const antes = anterior[k];
       if (antes !== undefined && Math.abs(v - antes) >= 0.5) {
-        const dv = v - antes, txt = oculto ? '?' : S.up.med ? (dv > 0 ? '+' : '') + Math.round(dv) : (dv > 0 ? '<i class="pxi" data-i="sobe"></i>' : '<i class="pxi" data-i="desce"></i>');
+        const exato = k === 'qualidade' ? qualidadeExata() : S.up.med;
+        const dv = v - antes, txt = oculto ? '?' : exato ? (dv > 0 ? '+' : '') + Math.round(dv) : (dv > 0 ? '<i class="pxi" data-i="sobe"></i>' : '<i class="pxi" data-i="desce"></i>');
         FX.flutuar(el.querySelector('.g-icone'), txt, dv > 0 ? 'bom' : 'ruim');
         FX.pulsar(`.gauge[data-k="${k}"]`);
       }
@@ -86,9 +98,19 @@ Object.assign(UI, (() => {
       <span class="a-ic">${a.icone}</span><span class="a-txt"><b>${a.nome}</b><small>${a.desc()}</small></span>
       <span class="a-meta">${a.tag ? `<span class="tag">${a.tag}</span>` : ''}${a.pm ? `<span class="pm">+${a.pm}<i class="pxi" data-i="estrela"></i></span>` : ''}</span></button>`).join('');
   }
+  // O painel de Medição é o "termômetro" do quanto você enxerga: as faixas explicam
+  // o que cada nível destrava na barra de Qualidade.
   function renderMedicao() {
-    $('#medicao').innerHTML = Jogo.S.up.med ? `<h4><i class="pxi" data-i="tendencia"></i> Medição (MED)</h4>${UI.grafico(Jogo.S.hist)}`
-      : '<h4><i class="pxi" data-i="tendencia"></i> Medição</h4><p class="sutil bloqueado-txt"><i class="pxi" data-i="cadeado"></i> Sem medição você não enxerga o retrabalho nem a tendência da entrega. Implante <b>MED</b> (nível F) na Loja de Maturidade.</p>';
+    const S = Jogo.S, m = Jogo.nivelMedicao(), vis = Jogo.visQualidade(), F = Jogo.CFG.MED_FAIXAS;
+    const cor = vis === 0 ? 'vermelho' : vis === 3 ? 'verde' : 'amarelo';
+    const faixas = [['Qualidade invisível', 0], ['Qualidade em palavras', F[0]], ['Qualidade aproximada', F[1]], ['Qualidade exata + retrabalho', F[2]]];
+    const mediu = S.medRodada >= Jogo.CFG.MED_LOJA;
+    $('#medicao').innerHTML = `<h4><i class="pxi" data-i="tendencia"></i> Medição (MED)</h4>
+      <div class="med-nivel"><span>nível <b>${Math.round(m)}</b>/100</span><div class="b-track"><div class="b-fill ${cor}" style="width:${m}%"></div></div></div>
+      <ul class="med-faixas">${faixas.map(([t, lim], i) => `<li class="${i === vis ? 'atual' : i < vis ? 'feita' : ''}"><i class="pxi" data-i="${i <= vis ? 'check' : 'cadeado'}"></i> ${t}${lim ? ` <small>${lim}+</small>` : ''}</li>`).join('')}</ul>
+      <p class="sutil bloqueado-txt">${mediu ? `<i class="pxi" data-i="check"></i> Você mediu <b>${Math.round(S.medRodada)}</b> ponto(s) nestes 2 dias: a Loja de Maturidade abre inteira.`
+        : '<i class="pxi" data-i="alerta"></i> Nenhum ponto de medição nestes 2 dias: a medição vai cair e a Loja abre só a seção <b>Nível G</b>.'}</p>
+      ${vis === 3 ? UI.grafico(S.hist) : `<p class="sutil bloqueado-txt"><i class="pxi" data-i="cadeado"></i> O gráfico dia a dia aparece com medição ${F[2]} ou mais. Medir é o que torna o retrabalho visível.</p>`}`;
   }
   function renderLog() {
     $('#log').innerHTML = Jogo.S.log.slice(-40).reverse().map(l => `<li class="${l.tipo}"><span>S${l.sem}</span> ${l.txt}</li>`).join('');
