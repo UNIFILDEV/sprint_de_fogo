@@ -101,7 +101,7 @@ const Dialogo = (() => {
     desenharOpcoes();
   }
   function desenharOpcoes() {
-    $('#cd-opcoes').innerHTML = escolha.opcoes.map((o, k) => `<button class="cd-op ${k === sel ? 'sel' : ''}" data-dlg-op="${k}"><span class="cursor">${k === sel ? '▶' : ''}</span>${o.rotulo}</button>`).join('');
+    $('#cd-opcoes').innerHTML = escolha.opcoes.map((o, k) => `<button class="cd-op ${k === sel ? 'sel' : ''}" data-dlg-op="${k}"><span class="cursor">${k === sel ? '<i class="pxi" data-i="play"></i>' : ''}</span>${o.rotulo}</button>`).join('');
   }
   function confirmar(k) {
     if (estado !== 'escolhendo') return;

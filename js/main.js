@@ -72,10 +72,10 @@
     if (ev.tipo === 'ruim') { Som.alerta(); FX.tremer(); Pixel.Cenario.flash(); }
     else { Som.sino(); Pixel.Cenario.flash('60,255,160'); }
   });
-  Eventos.on('acao', ({ acao }) => { if (acao.pm) { Som.moeda(); FX.flutuar($('#h-pm'), `+${acao.pm} ⭐`, 'pm'); } else Som.clique(); });
+  Eventos.on('acao', ({ acao }) => { if (acao.pm) { Som.moeda(); FX.flutuar($('#h-pm'), `+${acao.pm} <i class="pxi" data-i="estrela"></i>`, 'pm'); } else Som.clique(); });
   Eventos.on('crunch', () => Pixel.Cenario.flash('255,140,30'));
   Eventos.on('carta', () => Som.carta());
-  Eventos.on('escolha', ({ d }) => { Som.whoosh(); if (d.pm) { Som.moeda(); FX.flutuar($('#h-pm'), `+${d.pm} ⭐`, 'pm'); } });
+  Eventos.on('escolha', ({ d }) => { Som.whoosh(); if (d.pm) { Som.moeda(); FX.flutuar($('#h-pm'), `+${d.pm} <i class="pxi" data-i="estrela"></i>`, 'pm'); } });
   Eventos.on('membro-saiu', () => { Som.silencio(); FX.tremer(true); });
   Eventos.on('semana', (rel) => { if (rel.tardias.some(t => !t.bom)) { Som.alerta(); FX.tremer(); Pixel.Cenario.flash(); } else Som.sino(); });
   Eventos.on('compra', () => { Som.compra(); FX.confete(25); });
@@ -105,7 +105,7 @@
   let dificuldade = NIVEIS.includes(UI.prefs('dif')) ? UI.prefs('dif') : 'normal';
   function mostrarDificuldade() {
     const d = Jogo.DIFICULDADES[dificuldade];
-    $('#btn-dif').textContent = `⚖️ Dificuldade: ${d.nome}`;
+    $('#btn-dif-txt').textContent = `Dificuldade: ${d.nome}`;
     $('#dif-desc').textContent = d.desc;
   }
   function trocarDificuldade() {
@@ -121,7 +121,7 @@
   function aplicarPrefsSom() {
     $('#h-mus').classList.toggle('desligado', !Musica.on);
     $('#h-som').classList.toggle('desligado', !Som.on);
-    $('#h-som').textContent = Som.on ? '🔊' : '🔇';
+    $('#h-som').innerHTML = `<i class="pxi" data-i="${Som.on ? 'som' : 'mudo'}"></i>`;
   }
   const emJogo = () => Jogo.S && $('#menu').classList.contains('oculto') && Jogo.S.etapa !== 'fim';
 

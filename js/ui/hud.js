@@ -19,7 +19,7 @@ Object.assign(UI, (() => {
 
   function valorBarra(k) {
     const S = Jogo.S, v = S[k];
-    if (k === 'clareza' && !S.up.req) return '🔒 REQ';
+    if (k === 'clareza' && !S.up.req) return '<i class="pxi" data-i="cadeado"></i> REQ';
     if (S.up.med) return '<b>' + Math.round(v) + (k === 'progresso' ? '%' : '') + '</b>';
     if (k === 'progresso') return '<b>≈' + Math.round(v / 10) * 10 + '%</b>';
     return v < 25 ? '<b class="mal">crítico</b>' : v < 50 ? 'baixo' : v < 75 ? 'ok' : 'alto';
@@ -38,7 +38,7 @@ Object.assign(UI, (() => {
       el.classList.toggle('critico', k !== 'progresso' && k !== 'clareza' && v < 20);
       const antes = anterior[k];
       if (antes !== undefined && Math.abs(v - antes) >= 0.5) {
-        const dv = v - antes, txt = oculto ? '?' : S.up.med ? (dv > 0 ? '+' : '') + Math.round(dv) : (dv > 0 ? '▲' : '▼');
+        const dv = v - antes, txt = oculto ? '?' : S.up.med ? (dv > 0 ? '+' : '') + Math.round(dv) : (dv > 0 ? '<i class="pxi" data-i="sobe"></i>' : '<i class="pxi" data-i="desce"></i>');
         FX.flutuar(el.querySelector('.g-icone'), txt, dv > 0 ? 'bom' : 'ruim');
         FX.pulsar(`.gauge[data-k="${k}"]`);
       }
@@ -51,7 +51,7 @@ Object.assign(UI, (() => {
     $('#h-semana').textContent = `DIA ${dd.ini}–${dd.fim}/${Jogo.CFG.DIAS}`;
     $('#h-fase').textContent = `Semana ${dd.semana} · Fase ${S.fase}: ${FASES[S.fase].nome} · ${S.dif.nome}`;
     $('#h-pa').innerHTML = Array.from({ length: Jogo.CFG.PONTOS_ACAO }, (_, i) => `<span class="pa ${i < S.pa ? 'on' : ''}"></span>`).join('');
-    $('#h-pm').textContent = `⭐ ${S.pm}`;
+    $('#h-pm').innerHTML = `<i class="pxi" data-i="estrela"></i> ${S.pm}`;
     const n = Jogo.nivelAtual();
     $('#h-nivel').innerHTML = `<b class="nivel-${n}">${n}</b>`;
     const feitas = S.semana - 1 + (S.etapa === 'relatorio' ? 1 : 0);
@@ -61,34 +61,34 @@ Object.assign(UI, (() => {
     });
   }
   function renderEtapas() {
-    const etapas = ['⚡ Imprevisto', '🧰 Ações', '🃏 Decisão', '📊 Relatório'];
+    const etapas = ['<i class="pxi" data-i="raio"></i> Imprevisto', '<i class="pxi" data-i="ferramentas"></i> Ações', '<i class="pxi" data-i="carta"></i> Decisão', '<i class="pxi" data-i="grafico"></i> Relatório'];
     const atual = { evento: 0, acoes: 1, carta: 2, resultado: 2, relatorio: 3 }[Jogo.S.etapa];
-    $('#etapas').innerHTML = atual === undefined ? '' : etapas.map((e, i) => `<span class="${i < atual ? 'feita' : i === atual ? 'atual' : ''}">${i < atual ? '✔ ' : ''}${e}</span>`).join('<i>›</i>');
+    $('#etapas').innerHTML = atual === undefined ? '' : etapas.map((e, i) => `<span class="${i < atual ? 'feita' : i === atual ? 'atual' : ''}">${i < atual ? '<i class="pxi" data-i="check"></i> ' : ''}${e}</span>`).join('<i>›</i>');
   }
   function renderEquipe() {
     const S = Jogo.S, numeros = S.flags.mapa || S.up.med;
     $('#equipe').innerHTML = S.equipe.map(m => {
       if (!Jogo.chegou(m)) return `<div class="membro pendente"><div class="m-foto" style="background:#eee">${Pixel.tag(m.id)}</div><div class="m-info"><div class="m-nome">${m.nome}</div><small>Contratação · chega no dia ${Jogo.dias(m.chega).ini}</small></div></div>`;
-      const st = m.saiu ? '<span class="estado ruim">🚪 saiu</span>' : m.ausente ? `<span class="estado ruim">🤒 afastad${m.g}</span>` : m.folga ? '<span class="estado">🌴 folga</span>' : '';
+      const st = m.saiu ? '<span class="estado ruim"><i class="pxi" data-i="porta"></i> saiu</span>' : m.ausente ? `<span class="estado ruim"><i class="pxi" data-i="saude"></i> afastad${m.g}</span>` : m.folga ? '<span class="estado"><i class="pxi" data-i="sol"></i> folga</span>' : '';
       const quemCobre = m.backup ? Jogo.byId(m.backup) : null;
-      const tags = (m.doc ? '<span class="chip bom" title="Conhecimento documentado">📄 doc</span>' : '<span class="chip ruim" title="Conhecimento só na cabeça da pessoa">🧠 sem doc</span>')
-        + (quemCobre ? `<span class="chip bom" title="Substituto treinado">🔁 ${quemCobre.nome}</span>` : '');
+      const tags = (m.doc ? '<span class="chip bom" title="Conhecimento documentado"><i class="pxi" data-i="papel"></i> doc</span>' : '<span class="chip ruim" title="Conhecimento só na cabeça da pessoa"><i class="pxi" data-i="cabeca"></i> sem doc</span>')
+        + (quemCobre ? `<span class="chip bom" title="Substituto treinado"><i class="pxi" data-i="ciclo"></i> ${quemCobre.nome}</span>` : '');
       const cor = m.stress >= 75 ? 'vermelho' : m.stress >= 50 ? 'amarelo' : 'verde';
       return `<div class="membro ${m.saiu ? 'saiu' : ''}">
         <div class="m-foto ${!m.saiu && m.stress >= 75 ? 'alerta' : ''}" style="background:${UI.fundo(m.id)}">${Pixel.tag(m.id)}</div>
         <div class="m-info"><div class="m-nome">${m.nome}${st}</div><small>${m.papel}${numeros && !m.qa ? ` · rende ${UI.r1(m.prod)}` : ''}</small>
-          ${m.saiu ? '' : `<div class="m-stress" title="Estresse"><span>😰${numeros ? ' ' + Math.round(m.stress) : ''}</span><div class="b-track"><div class="b-fill ${cor}" style="width:${m.stress}%"></div></div></div>`}
+          ${m.saiu ? '' : `<div class="m-stress" title="Estresse"><span><i class="pxi" data-i="gota"></i>${numeros ? ' ' + Math.round(m.stress) : ''}</span><div class="b-track"><div class="b-fill ${cor}" style="width:${m.stress}%"></div></div></div>`}
           <div class="m-tags">${tags}</div></div></div>`;
     }).join('');
   }
   function renderAcoes() {
     $('#acoes').innerHTML = Jogo.ACOES.map(a => `<button class="acao" data-act="acao:${a.id}" ${Jogo.acaoDisponivel(a) ? '' : 'disabled'} title="${a.desc()}">
       <span class="a-ic">${a.icone}</span><span class="a-txt"><b>${a.nome}</b><small>${a.desc()}</small></span>
-      <span class="a-meta">${a.tag ? `<span class="tag">${a.tag}</span>` : ''}${a.pm ? `<span class="pm">+${a.pm}⭐</span>` : ''}</span></button>`).join('');
+      <span class="a-meta">${a.tag ? `<span class="tag">${a.tag}</span>` : ''}${a.pm ? `<span class="pm">+${a.pm}<i class="pxi" data-i="estrela"></i></span>` : ''}</span></button>`).join('');
   }
   function renderMedicao() {
-    $('#medicao').innerHTML = Jogo.S.up.med ? `<h4>📈 Medição (MED)</h4>${UI.grafico(Jogo.S.hist)}`
-      : '<h4>📈 Medição</h4><p class="sutil bloqueado-txt">🔒 Sem medição você não enxerga o retrabalho nem a tendência da entrega. Implante <b>MED</b> (nível F) na Loja de Maturidade.</p>';
+    $('#medicao').innerHTML = Jogo.S.up.med ? `<h4><i class="pxi" data-i="tendencia"></i> Medição (MED)</h4>${UI.grafico(Jogo.S.hist)}`
+      : '<h4><i class="pxi" data-i="tendencia"></i> Medição</h4><p class="sutil bloqueado-txt"><i class="pxi" data-i="cadeado"></i> Sem medição você não enxerga o retrabalho nem a tendência da entrega. Implante <b>MED</b> (nível F) na Loja de Maturidade.</p>';
   }
   function renderLog() {
     $('#log').innerHTML = Jogo.S.log.slice(-40).reverse().map(l => `<li class="${l.tipo}"><span>S${l.sem}</span> ${l.txt}</li>`).join('');
@@ -105,12 +105,12 @@ Object.assign(UI, (() => {
       if (!el || !ef[k]) continue;
       el.classList.add('hint');
       const dot = el.querySelector('.hint-dot');
-      if (S.up.med) { dot.textContent = Math.abs(ef[k]) >= 8 ? (ef[k] > 0 ? '▲▲' : '▼▼') : (ef[k] > 0 ? '▲' : '▼'); dot.className = 'hint-dot seta ' + (ef[k] > 0 ? 'bom' : 'ruim'); }
-      else { dot.textContent = ''; dot.className = 'hint-dot'; }
+      if (S.up.med) { dot.innerHTML = Math.abs(ef[k]) >= 8 ? (ef[k] > 0 ? '<i class="pxi" data-i="sobe"></i><i class="pxi" data-i="sobe"></i>' : '<i class="pxi" data-i="desce"></i><i class="pxi" data-i="desce"></i>') : (ef[k] > 0 ? '<i class="pxi" data-i="sobe"></i>' : '<i class="pxi" data-i="desce"></i>'); dot.className = 'hint-dot seta ' + (ef[k] > 0 ? 'bom' : 'ruim'); }
+      else { dot.innerHTML = ''; dot.className = 'hint-dot'; }
     }
   }
   function limparHint() {
-    document.querySelectorAll('.gauge.hint').forEach(el => { el.classList.remove('hint'); const d = el.querySelector('.hint-dot'); d.textContent = ''; d.className = 'hint-dot'; });
+    document.querySelectorAll('.gauge.hint').forEach(el => { el.classList.remove('hint'); const d = el.querySelector('.hint-dot'); d.innerHTML = ''; d.className = 'hint-dot'; });
   }
 
   function renderHUD() { renderHeader(); renderBarras(); renderEtapas(); renderEquipe(); renderAcoes(); renderMedicao(); renderLog(); }

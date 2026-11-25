@@ -20,19 +20,19 @@ const CONCEITOS = {
 
 // Personagens que não fazem parte da equipe (a equipe fica em equipeInicial)
 const PERSONAGENS = {
-  marina:   { nome: 'Marina', papel: 'Product Owner · Casas X', emoji: '👩🏻‍💼' },
-  raimundo: { nome: 'Sr. Raimundo', papel: 'Diretor Comercial', emoji: '👨🏻‍🦳' },
-  helio:    { nome: 'Hélio', papel: 'Consultor de processos', emoji: '🧑🏽‍🏫' },
-  juliana:  { nome: 'Juliana', papel: 'Gestão de Pessoas (RH)', emoji: '👩🏾‍💼' },
-  tiao:     { nome: 'Tião', papel: 'Infraestrutura', emoji: '👨🏽‍🔧' },
+  marina:   { nome: 'Marina', papel: 'Product Owner · Casas X' },
+  raimundo: { nome: 'Sr. Raimundo', papel: 'Diretor Comercial' },
+  helio:    { nome: 'Hélio', papel: 'Consultor de processos' },
+  juliana:  { nome: 'Juliana', papel: 'Gestão de Pessoas (RH)' },
+  tiao:     { nome: 'Tião', papel: 'Infraestrutura' },
 };
 
 function equipeInicial() {
   return [
-    { id: 'ana',   nome: 'Ana',   g: 'a', emoji: '👩🏽‍💻', papel: 'Dev Sênior · Back-end',  prod: 3.5, stress: 30, modulo: 'os pagamentos' },
-    { id: 'diego', nome: 'Diego', g: 'o', emoji: '👨🏾‍💻', papel: 'Dev Pleno · Mobile',     prod: 3.0, stress: 40, modulo: 'o app mobile' },
-    { id: 'bruno', nome: 'Bruno', g: 'o', emoji: '👨🏻‍💻', papel: 'Dev Júnior · Front-end', prod: 2.0, stress: 25, modulo: 'a vitrine do site' },
-    { id: 'carla', nome: 'Carla', g: 'a', emoji: '👩🏻‍🔬', papel: 'Analista de QA',         prod: 0,   stress: 30, modulo: 'os testes', qa: true },
+    { id: 'ana',   nome: 'Ana',   g: 'a', papel: 'Dev Sênior · Back-end',  prod: 3.5, stress: 30, modulo: 'os pagamentos' },
+    { id: 'diego', nome: 'Diego', g: 'o', papel: 'Dev Pleno · Mobile',     prod: 3.0, stress: 40, modulo: 'o app mobile' },
+    { id: 'bruno', nome: 'Bruno', g: 'o', papel: 'Dev Júnior · Front-end', prod: 2.0, stress: 25, modulo: 'a vitrine do site' },
+    { id: 'carla', nome: 'Carla', g: 'a', papel: 'Analista de QA',         prod: 0,   stress: 30, modulo: 'os testes', qa: true },
   ].map(m => Object.assign({ doc: false, backup: null, ausente: 0, saiu: false, folga: false }, m));
 }
 
@@ -42,7 +42,7 @@ const FASES = {
     texto: 'A Casas X quer um app e um e-commerce novos antes da Black Friday. Ninguém sabe direito o que construir. É hora de entender o que o cliente precisa e planejar o projeto.',
     ciclo: 'ISO/IEC/IEEE 12207 — análise do negócio, definição de necessidades e requisitos das partes interessadas, definição de requisitos.',
     foco: ['REQ', 'GPR'],
-    dica: 'Requisitos pouco claros fazem a equipe produzir menos e refazer mais. Ações de processo rendem ⭐ Pontos de Maturidade.',
+    dica: 'Requisitos pouco claros fazem a equipe produzir menos e refazer mais. Ações de processo rendem <i class="pxi" data-i="estrela"></i> Pontos de Maturidade.',
   },
   2: {
     nome: 'Construção', semanas: 'dias 11 a 20',
@@ -70,7 +70,7 @@ const UPGRADES = [
     efeito: 'A clareza dos requisitos fica visível e para de cair sozinha. Mudanças de escopo custam menos. Consequências tardias passam a mostrar a decisão que as causou.' },
   { id: 'med', grupo: 'Nível F', custo: 2, conceito: 'MED', nome: 'Medição', requer: ['gpr', 'req'],
     desc: 'Coletar e analisar medidas do projeto e do processo.',
-    efeito: 'Números exatos nos indicadores, retrabalho visível e gráfico dia a dia. As previsões passam a mostrar a intensidade (▲▼).' },
+    efeito: 'Números exatos nos indicadores, retrabalho visível e gráfico dia a dia. As previsões passam a mostrar a intensidade (<i class="pxi" data-i="sobe"></i><i class="pxi" data-i="desce"></i>).' },
   { id: 'gqa', grupo: 'Nível F', custo: 3, conceito: 'GQA', nome: 'Garantia da Qualidade', requer: ['gpr', 'req'],
     desc: 'Avaliar objetivamente se processos e produtos seguem o combinado.',
     efeito: '+2 de qualidade a cada 2 dias e revisões por pares mais eficazes.' },

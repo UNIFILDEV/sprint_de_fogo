@@ -36,7 +36,7 @@ const FX = (() => {
   function flutuar(alvo, texto, cls) {
     if (!alvo) return;
     const r = alvo.getBoundingClientRect(), e = document.createElement('div');
-    e.className = 'flutua ' + (cls || ''); e.textContent = texto;
+    e.className = 'flutua ' + (cls || ''); e.innerHTML = texto;
     e.style.left = (r.left + r.width / 2) + 'px'; e.style.top = (r.top + r.height * 0.3) + 'px';
     document.body.appendChild(e); setTimeout(() => e.remove(), 1300);
   }

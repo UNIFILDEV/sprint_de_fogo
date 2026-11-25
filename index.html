@@ -7,7 +7,7 @@
   <meta name="description" content="Jogo educativo sobre MR-MPS-SW, Gerência de Projetos, Engenharia de Requisitos, ISO/IEC/IEEE 12207 e gestão de pessoas.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Fredoka:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -23,12 +23,12 @@
       <div id="barras" class="gauges"></div>
       <div class="hud-dir">
         <div class="hud-chip" title="Pontos de ação desta semana"><small>AÇÕES</small><span id="h-pa"></span></div>
-        <div class="hud-chip" title="Pontos de Maturidade"><small>MATURIDADE</small><span id="h-pm">⭐ 0</span></div>
+        <div class="hud-chip" title="Pontos de Maturidade"><small>MATURIDADE</small><span id="h-pm"><i class="pxi" data-i="estrela"></i> 0</span></div>
         <div class="hud-chip" title="Nível MR-MPS-SW alcançado"><small>NÍVEL MPS</small><span id="h-nivel">—</span></div>
         <div class="hud-btns">
-          <button class="btn icone" data-act="pausa" title="Menu (Esc)">☰</button>
-          <button class="btn icone" id="h-mus" data-act="musica" title="Música">♫</button>
-          <button class="btn icone" id="h-som" data-act="som" title="Efeitos sonoros">🔊</button>
+          <button class="btn icone" data-act="pausa" title="Menu (Esc)"><i class="pxi" data-i="menu"></i></button>
+          <button class="btn icone" id="h-mus" data-act="musica" title="Música"><i class="pxi" data-i="nota"></i></button>
+          <button class="btn icone" id="h-som" data-act="som" title="Efeitos sonoros"><i class="pxi" data-i="som"></i></button>
         </div>
       </div>
       <div id="trilha" class="trilha" title="Semanas até a Black Friday"></div>
@@ -62,15 +62,15 @@
     </div>
     <div id="elenco" class="elenco"></div>
     <div class="menu-botoes oculto" id="menu-botoes">
-      <button class="btn grande primario" data-act="iniciar">▶ Novo jogo</button>
-      <button class="btn grande" data-act="iniciar-seed" title="Mesma sequência de eventos sempre — ideal para apresentar">🎓 Modo apresentação</button>
-      <button class="btn grande" data-act="dificuldade" id="btn-dif">⚖️ Dificuldade: Normal</button>
+      <button class="btn grande primario" data-act="iniciar"><i class="pxi" data-i="play"></i><span>Novo jogo</span></button>
+      <button class="btn grande" data-act="iniciar-seed" title="Mesma sequência de eventos sempre — ideal para apresentar"><i class="pxi" data-i="tela"></i><span>Modo apresentação</span></button>
+      <button class="btn grande" data-act="dificuldade" id="btn-dif"><i class="pxi" data-i="balanca"></i><span id="btn-dif-txt">Dificuldade: Normal</span></button>
       <small class="dif-desc" id="dif-desc"></small>
-      <button class="btn grande" data-act="ajuda">❓ Como jogar</button>
-      <button class="btn grande" data-act="musicas">🎵 Sala de música</button>
-      <button class="btn grande" data-act="creditos">⭐ Créditos</button>
+      <button class="btn grande" data-act="ajuda"><i class="pxi" data-i="ajuda"></i><span>Como jogar</span></button>
+      <button class="btn grande" data-act="musicas"><i class="pxi" data-i="nota"></i><span>Sala de música</span></button>
+      <button class="btn grande" data-act="creditos"><i class="pxi" data-i="estrela"></i><span>Créditos</span></button>
     </div>
-    <button id="press" class="press" data-act="press">▶ CLIQUE PARA COMEÇAR</button>
+    <button id="press" class="press" data-act="press"><i class="pxi" data-i="play"></i> CLIQUE PARA COMEÇAR</button>
     <div class="menu-rodape">1 jogador · 5 a 10 min · Qualidade de Software — MR-MPS-SW</div>
   </div>
 
@@ -90,9 +90,9 @@
         <p id="cd-texto" class="cd-texto"></p>
         <div id="cd-opcoes" class="cd-opcoes"></div>
       </div>
-      <div id="cd-seta" class="cd-seta oculto">▼</div>
+      <div id="cd-seta" class="cd-seta oculto"><i class="pxi" data-i="desce"></i></div>
     </div>
-    <button id="cd-pular" class="cd-pular">Pular ⏭ <small>(Esc)</small></button>
+    <button id="cd-pular" class="cd-pular">Pular <i class="pxi" data-i="pular"></i> <small>(Esc)</small></button>
   </div>
   <canvas id="transicao" class="oculto" aria-hidden="true"></canvas>
 
