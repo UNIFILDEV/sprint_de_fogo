@@ -35,6 +35,26 @@ const Jogo = (() => {
     //   mas sai do bolso do projeto — e cada repetição fica mais cara (o bar não é de graça).
     HH_CUSTO: 12, HH_EXTRA: 4, HH_MORAL: 8, HH_STRESS: -14, HH_ENTREGA: -1,
   };
+  // calendário da partida normal e do modo apresentação (mesmos 30 dias, rodadas maiores)
+  const CALENDARIO = {
+    // PRODUCAO: quanto a equipe entrega por rodada em relação à rodada de 2 dias
+    normal:       { SEMANAS: 15, FIM_FASE: [5, 10], DIAS_RODADA: 2, PRODUCAO: 1 },
+    apresentacao: { SEMANAS: 6,  FIM_FASE: [2, 4],  DIAS_RODADA: 5, PRODUCAO: 3.15 },
+  };
+  // Modo apresentação: a mesma história em 6 rodadas de 5 dias. Cenas, catástrofes e
+  // imprevistos continuam sorteados como na partida normal; só a decisão de cada rodada
+  // é fixa, para garantir que a demonstração passe por todos os conteúdos da disciplina.
+  const ROTEIRO = [
+    { carta: 'pular-req' },    // REQ: atalho que volta como retrabalho
+    { carta: 'estimativa' },   // GPR: estimar com o time
+    { carta: 'ana-doc' },      // RH: conhecimento concentrado
+    { carta: 'medir' },        // MED: dados abrem o nível F
+    { carta: 'carga' },        // V&V: teste não funcional
+    { carta: 'ensaio' },       // 12207: transição para operação
+  ];
+  // rodadas de 5 dias: a chance de catástrofe por rodada sobe para elas aparecerem na demo
+  const DRAMA_CHANCE = { normal: 0.18, apresentacao: 0.5 };
+  const PM_APRESENTACAO = 2;   // folga para mostrar uma escolha ruim e ainda comprar o nível G
   // ritmo: multiplica a produção semanal · eventos: multiplica a chance de imprevistos ruins
   const DIFICULDADES = {
     facil:   { nome: 'Fácil',   ritmo: 1.15, eventos: 0.6,  verba: 10,  metaEntrega: 80, metaQualidade: 50, desc: 'Para conhecer o jogo: menos imprevistos, mais verba e metas menores.' },
@@ -73,9 +93,15 @@ const Jogo = (() => {
   const GRUPO_LIVRE = 'Nível G';
   const lojaLiberada = () => !!S && S.medRodada >= CFG.MED_LOJA && nivelAtual() !== '—';
   const grupoTravado = (u) => u.grupo !== GRUPO_LIVRE && !lojaLiberada();
-  // calendário: a rodada t cobre 2 dias úteis (rodada 1 = dias 1–2 ... rodada 15 = dias 29–30)
+  // calendário: a rodada t cobre DIAS_RODADA dias úteis (normal: rodada 1 = dias 1–2 ... rodada 15 = dias 29–30)
   function dias(t) { const ini = (t - 1) * CFG.DIAS_RODADA + 1, fim = ini + CFG.DIAS_RODADA - 1; return { ini, fim, semana: Math.ceil(fim / CFG.DIAS_SEMANA), faltam: CFG.DIAS - ini + 1 }; }
+  // a rodada atual contém o dia em que começaria a rodada n da partida normal?
+  // (as cenas foram escritas para as 15 rodadas de 2 dias)
+  const naRodada = (s, n) => { const d = dias(s.semana), dia = 2 * n - 1; return dia >= d.ini && dia <= d.fim; };
   const rotulo = (t) => { const d = dias(t); return `Dias ${d.ini}–${d.fim}`; };
+  // os atrasos das cartas foram escritos em rodadas de 2 dias
+  const rodadasDe = (n) => Math.max(1, Math.round(n * 2 / CFG.DIAS_RODADA));
+  const nDias = (n = 1) => `${n * CFG.DIAS_RODADA} dias`;
   const logar = (txt, tipo = '') => S.log.push({ sem: S.semana, txt, tipo });
   const mudou = () => emit('mudou', S);
 
@@ -121,7 +147,7 @@ const Jogo = (() => {
   const stressMedio = () => media(S.equipe.filter(presente).map(m => m.stress));
   function projecao() {
     const ult = S.hist.slice(-2).map(h => h.ganho);
-    const g = ult.length ? media(ult) : producaoBruta() * S.dif.ritmo * fatorReq() * (1 - retrabalho() / 100);
+    const g = ult.length ? media(ult) : producaoBruta() * S.dif.ritmo * CFG.PRODUCAO * fatorReq() * (1 - retrabalho() / 100);
     return clamp(S.progresso + g * (CFG.SEMANAS - S.hist.length), 0, 100);
   }
 
@@ -145,36 +171,36 @@ const Jogo = (() => {
   }
   const ACOES = [
     { id: 'refinar', icone: '<i class="pxi" data-i="prancheta"></i>', nome: 'Refinar requisitos', tag: 'REQ', pm: 1,
-      desc: () => 'Oficina com a Marina para detalhar e priorizar o que construir.',
+      desc: () => 'Oficina com a Marina para decidir o que entra primeiro.',
       fazer: () => aplicar({ clareza: 12, cliente: 3 }), txt: () => 'Requisitos refinados com a Marina.' },
     { id: 'revisar', icone: '<i class="pxi" data-i="lupa"></i>', nome: 'Revisão por pares', tag: 'VV', pm: 1,
-      desc: () => `Revisar código antes de entregar e contar os defeitos. Qualidade +${S.up.gqa ? 8 : 5}, Medição +3, custa um pouco de entrega.`,
+      desc: () => `Revisar o código e contar os defeitos. Qualidade +${S.up.gqa ? 8 : 5}, Medição +3, entrega −1.`,
       fazer: () => aplicar({ qualidade: S.up.gqa ? 8 : 5, progresso: -1, medicao: 3 }), txt: () => 'Revisão por pares feita (defeitos contados).' },
     { id: 'plano', icone: '<i class="pxi" data-i="agenda"></i>', nome: 'Atualizar o plano', tag: 'GPR', pm: 1,
-      desc: () => 'Rever estimativas e riscos, coletar as medidas da rodada e alinhar expectativas com a diretoria. Medição +6.',
+      desc: () => 'Rever prazos e riscos com dados e alinhar com a diretoria. Medição +6.',
       fazer: () => aplicar({ cliente: 6, stressTodos: -5, medicao: 6 }), txt: () => 'Plano atualizado, medidas coletadas e expectativas alinhadas.' },
     { id: 'documentar', icone: '<i class="pxi" data-i="papel"></i>', nome: 'Documentar', tag: 'RH', pm: 1,
-      desc: () => 'Alguém registra como funciona a parte dela. Se sair, o impacto é menor.',
+      desc: () => 'Alguém escreve como funciona a parte dela. Se sair, dói menos.',
       alvo: (m) => presente(m) && !m.doc,
       fazer: (m) => { m.doc = true; return aplicar({ progresso: -1 }); }, txt: (m) => `${m.nome} documentou ${m.modulo}.` },
     // Precisa de DUAS pessoas da equipe: quem ensina (dona da área) e quem aprende.
     // Nos 2 dias da rodada as duas dividem o tempo entre o projeto e o treinamento,
     // então as duas entregam menos (ver CFG.TREINO_ENTREGA em producaoBruta).
     { id: 'cross', icone: '<i class="pxi" data-i="ciclo"></i>', nome: 'Treinar substituto', tag: 'RH', pm: 1,
-      desc: () => `Escolha quem ensina e quem aprende: a segunda pessoa passa a cobrir ${Math.round(cobertura() * 100)}% do trabalho da primeira se ela faltar. Nestes 2 dias as duas entregam ${Math.round((1 - CFG.TREINO_ENTREGA) * 100)}% menos.`,
+      desc: () => `Uma pessoa ensina a outra. Se a primeira faltar, a segunda cobre ${Math.round(cobertura() * 100)}%. Agora as duas entregam ${Math.round((1 - CFG.TREINO_ENTREGA) * 100)}% menos.`,
       alvo: (m) => noTime(m) && !m.backup && !m.treinando && candidatosBackup(m).length > 0,
       alvo2: (m, x) => !!m && !!x && candidatosBackup(m).includes(x),
       fazer: (m, b) => { m.backup = b.id; m.treinando = true; b.treinando = true; return aplicar({ ['stress_' + m.id]: 5, ['stress_' + b.id]: 5 }); },
-      txt: (m, b) => `${b.nome} está aprendendo a cobrir ${m.modulo} com ${m.nome}: as duas pessoas entregam menos nestes 2 dias.` },
+      txt: (m, b) => `${b.nome} está aprendendo a cobrir ${m.modulo} com ${m.nome}: as duas pessoas entregam menos nestes ${nDias()}.` },
     { id: 'folga', icone: '<i class="pxi" data-i="sol"></i>', nome: 'Folga / conversa 1:1', tag: 'RH', pm: 1,
-      desc: () => 'Reduz muito o estresse de uma pessoa. Ela rende metade nestes 2 dias.',
+      desc: () => `Derruba o estresse de uma pessoa. Ela rende metade nestes ${nDias()}.`,
       alvo: (m) => presente(m) && !m.folga,
       fazer: (m) => { m.stress = clamp(m.stress - 25, 0, 100); m.folga = true; return aplicar({ moral: 4 }); },
       txt: (m) => `${m.nome} teve folga e uma boa conversa.` },
     // Happy hour: cuidar do clima custa dinheiro, e é por isso que ele é uma DECISÃO de gestão.
     // Dispara a cutscene do happy hour (ver HAPPY_HOUR_CENA em dados/cenas.js).
     { id: 'happyhour', icone: '<i class="pxi" data-i="caneca"></i>', nome: 'Happy hour', tag: 'RH', pm: 1,
-      desc: () => `Chopp no fim do dia com o time todo. Custa ${custoHH()} de verba: moral +${CFG.HH_MORAL}, estresse de todos ${CFG.HH_STRESS} e um pouco menos de entrega. 1x a cada 2 dias.`,
+      desc: () => `Chopp com o time. Verba −${custoHH()}, moral +${CFG.HH_MORAL}, estresse ${CFG.HH_STRESS} para todos. 1x por rodada.`,
       ok: () => !S.hhSemana && S.orcamento > custoHH() + 5 && S.equipe.filter(presente).length >= 2,
       fazer: () => {
         S.hhSemana = true;
@@ -184,17 +210,17 @@ const Jogo = (() => {
       },
       txt: () => 'Happy hour no escritório: caneca de chopp, música alta e ninguém falando de bug.' },
     { id: 'crunch', icone: '<i class="pxi" data-i="fogo"></i>', nome: 'Hora extra (crunch)', tag: '', pm: 0,
-      desc: () => '+5% de entrega já. Todos se estressam e a qualidade cai. 1x a cada 2 dias.',
+      desc: () => 'Entrega +5% agora. Estresse sobe e qualidade cai. 1x por rodada.',
       ok: () => !S.crunchSemana,
       fazer: () => { S.crunchSemana = true; S.crunchTotal++; emit('crunch'); return aplicar({ progresso: 5, stressTodos: 15, qualidade: -4, moral: -4 }); },
       txt: () => 'Hora extra para todo mundo.' },
     { id: 'contratar', icone: '<i class="pxi" data-i="pessoa"></i>', nome: 'Contratar dev', tag: 'RH', pm: 0,
-      desc: () => `Custa ${S.up.talentos ? 10 : 18} de verba; chega em ${S.up.talentos ? 2 : 4} dias. Máx. 2.`,
+      desc: () => `Custa ${S.up.talentos ? 10 : 18} de verba; chega em ${nDias(S.up.talentos ? 1 : 2)}. Máx. 2.`,
       ok: () => S.contratados < 2 && S.semana <= CFG.SEMANAS - 2 && S.orcamento > (S.up.talentos ? 10 : 18) + 10,
       fazer: () => contratar(), txt: () => { const n = S.equipe[S.equipe.length - 1]; return `Vaga aberta: ${n.nome} chega no dia ${dias(n.chega).ini}.`; } },
     { id: 'promover', icone: '<i class="pxi" data-i="medalha"></i>', nome: 'Promover o Bruno', tag: 'RH', pm: 1,
-      desc: () => 'Bruno vira pleno e rende mais. Custa 8 de verba. A partir do dia 7.',
-      ok: () => !S.promovido && S.semana >= 4 && presente(byId('bruno')),
+      desc: () => 'Bruno vira pleno e rende mais. Verba −8. A partir do dia 7.',
+      ok: () => !S.promovido && dias(S.semana).ini >= 7 && presente(byId('bruno')),
       fazer: () => { const b = byId('bruno'); b.prod += 1; b.papel = 'Dev Pleno · Front-end'; b.stress = clamp(b.stress - 10, 0, 100); S.promovido = true; return aplicar({ moral: 6, orcamento: -8 }); },
       txt: () => 'Bruno promovido a Dev Pleno!' },
   ];
@@ -236,8 +262,8 @@ const Jogo = (() => {
   };
   const DRAMAS = {
     tempestade: () => ({ quem: 'tiao', tipo: 'ruim', titulo: 'Tempestade e apagão', drama: { id: 'tempestade' },
-      texto: 'Caiu a luz do bairro inteiro! O nobreak segura uns 20 minutos, no máximo.',
-      nota: 'Sem Gerência de Configuração (código versionado no servidor), um apagão leva junto o trabalho que só existia nas máquinas.',
+      texto: 'Caiu a luz do bairro! O nobreak aguenta uns 20 minutos.',
+      nota: 'Sem GCO, o código que só existia nas máquinas vai embora com a luz.',
       opcoes: [
         { rotulo: 'Mandar todos para casa em segurança', fn: () => {
           aplicar({ progresso: -2, moral: 4, stressTodos: -5 }); logar('<i class="pxi" data-i="tempestade"></i> Tempestade: equipe liberada para casa.', 'ruim');
@@ -253,13 +279,13 @@ const Jogo = (() => {
         texto: 'Estou no hospital... quebrei o braço. O médico disse que fico fora por uns 6 dias.',
         nota: S.crunchTotal ? 'Cansaço de hora extra e volante à noite não combinam. Risco com pessoas também é risco do projeto (GPR).' : 'Imprevistos com pessoas acontecem. Por isso o plano precisa de folga e de alguém treinado para cobrir.',
         opcoes: [
-          { rotulo: 'Visitar e replanejar com a diretoria', fn: () => { m.ausente = 2; aplicar({ moral: 5, cliente: -2 }); logar(`<i class="pxi" data-i="saude"></i> ${m.nome} afastad${m.g} por 4 dias (acidente).`, 'ruim'); return 'A visita ao hospital emocionou a equipe, e o plano foi ajustado com a diretoria. ' + avisarCobertura(m); } },
-          { rotulo: 'A equipe compensa no esforço', fn: () => { m.ausente = 2; aplicar({ stressTodos: 10, moral: -3 }); logar(`<i class="pxi" data-i="saude"></i> ${m.nome} afastad${m.g} por 4 dias (acidente).`, 'ruim'); return 'Cada um assumiu um pedaço a mais. O cansaço vai cobrar. ' + avisarCobertura(m); } },
+          { rotulo: 'Visitar e replanejar com a diretoria', fn: () => { m.ausente = 2; aplicar({ moral: 5, cliente: -2 }); logar(`<i class="pxi" data-i="saude"></i> ${m.nome} afastad${m.g} por ${nDias(2)} (acidente).`, 'ruim'); return 'A visita ao hospital emocionou a equipe, e o plano foi ajustado com a diretoria. ' + avisarCobertura(m); } },
+          { rotulo: 'A equipe compensa no esforço', fn: () => { m.ausente = 2; aplicar({ stressTodos: 10, moral: -3 }); logar(`<i class="pxi" data-i="saude"></i> ${m.nome} afastad${m.g} por ${nDias(2)} (acidente).`, 'ruim'); return 'Cada um assumiu um pedaço a mais. O cansaço vai cobrar. ' + avisarCobertura(m); } },
         ] };
     },
     funeral: () => ({ quem: 'juliana', tipo: 'ruim', titulo: 'Luto na Casas X', drama: { id: 'funeral' },
       texto: 'O velório do Seu Osvaldo é hoje à tarde. Muita gente quer ir se despedir.',
-      nota: 'Cuidar das pessoas nos momentos difíceis também é gerenciar (MR-MPS-RH).',
+      nota: 'Cuidar das pessoas na hora difícil também é gestão (MR-MPS-RH).',
       opcoes: [
         { rotulo: 'Liberar a equipe para a despedida', fn: () => { aplicar({ progresso: -2, moral: 6, stressTodos: -6 }); logar('<i class="pxi" data-i="vela"></i> A equipe se despediu do Seu Osvaldo.'); return 'Foi uma tarde de silêncio e abraços. No dia seguinte, a equipe voltou mais unida.'; } },
         { rotulo: 'Mandar flores e manter o ritmo', fn: () => { aplicar({ moral: -7, stressTodos: 6 }); logar('<i class="pxi" data-i="vela"></i> Flores enviadas; ninguém foi liberado.', 'ruim'); return 'As flores chegaram. Mas o clima no escritório ficou pesado pelo resto da semana.'; } },
@@ -271,7 +297,7 @@ const Jogo = (() => {
       const nomeAlvo = alvo === 'raimundo' ? 'o Sr. Raimundo' : byId(alvo).nome;
       return { quem: m.id, tipo: 'ruim', titulo: 'Briga no escritório', drama: { id: 'briga', quem: m.id, alvo },
         texto: `Eu perdi a cabeça com ${nomeAlvo}. Eu sei. Mas eu não aguentava mais.`,
-        nota: 'Estresse acumulado vira conflito. A gestão de pessoas (RH) existe para agir antes de explodir.',
+        nota: 'Estresse acumulado vira briga. Gestão de pessoas age antes de explodir.',
         opcoes: [
           { rotulo: 'Mediação com a Juliana (RH)', fn: () => {
             m.stress = clamp(m.stress - 20, 0, 100); if (alvo !== 'raimundo') { const o = byId(alvo); o.stress = clamp(o.stress - 10, 0, 100); }
@@ -286,7 +312,7 @@ const Jogo = (() => {
       const [a, b] = shuffle(devs.slice()).slice(0, 2);
       return { quem: b.id, tipo: 'ruim', titulo: 'Intriga na equipe', drama: { id: 'intriga', quem: a.id, alvo: b.id },
         texto: `Estão dizendo que eu levo o crédito pelo trabalho dos outros. Foi ${a.nome} que começou, eu ouvi.`,
-        nota: 'Conflito ignorado não some: vira falta de comunicação, e falta de comunicação vira defeito.',
+        nota: 'Conflito ignorado vira falta de conversa, e falta de conversa vira bug.',
         opcoes: [
           { rotulo: 'Conversa franca com os dois', fn: () => { [a, b].forEach(x => { x.stress = clamp(x.stress - 8, 0, 100); }); aplicar({ moral: 3, progresso: -1 }); logar(`<i class="pxi" data-i="dica"></i> Intriga entre ${a.nome} e ${b.nome} resolvida na conversa.`); return 'Foi desconfortável, mas os dois colocaram tudo na mesa. Combinaram dividir os créditos das próximas demos.'; } },
           { rotulo: 'Fingir que não viu', fn: () => { aplicar({ moral: -6, qualidade: -3 }); logar(`<i class="pxi" data-i="dica"></i> Intriga entre ${a.nome} e ${b.nome} ignorada.`, 'ruim'); return `A fofoca cresceu. ${a.nome} e ${b.nome} pararam de revisar o código um do outro.`; } },
@@ -294,11 +320,12 @@ const Jogo = (() => {
     },
   };
   function sortearDrama(pres) {
-    if (S.semana < 3 || rand() >= 0.18 * Math.min(1.2, S.dif.eventos)) return null;
+    const dia = dias(S.semana).ini, chance = DRAMA_CHANCE[S.apresentacao ? 'apresentacao' : 'normal'];
+    if (dia < 5 || rand() >= chance * Math.min(1.2, S.dif.eventos)) return null;
     const devs = pres.filter(m => !m.qa && !m.novo), nunca = (id) => !S.flags['drama_' + id], ops = [];
     if (nunca('tempestade')) ops.push('tempestade');
-    if (nunca('acidente') && S.semana >= 4 && devs.length >= 2) ops.push('acidente');
-    if (nunca('funeral') && S.semana >= 5) ops.push('funeral');
+    if (nunca('acidente') && dia >= 7 && devs.length >= 2) ops.push('acidente');
+    if (nunca('funeral') && dia >= 9) ops.push('funeral');
     if (nunca('briga') && pres.some(m => !m.novo && m.stress >= 60)) ops.push('briga');
     if (nunca('intriga') && devs.length >= 2 && S.moral < 75) ops.push('intriga');
     if (!ops.length) return null;
@@ -306,70 +333,74 @@ const Jogo = (() => {
     return DRAMAS[id](pres, devs);
   }
 
-  // ---------- imprevistos (dependem do estado) ----------
+  // ---------- imprevistos ----------
+  const IMPREVISTOS = {
+    demissao: (m) => ({ quem: m.id, tipo: 'ruim', titulo: 'Pedido de demissão', texto: 'Não aguento mais esse ritmo. Estou saindo.', drama: { id: 'demissao', quem: m.id },
+      nota: 'Estresse alto por muito tempo vira pedido de demissão.',
+      opcoes: [{ rotulo: 'Entendi...', fn: () => perderMembro(m, 'esgotamento') }] }),
+    proposta: (m) => ({ quem: m.id, tipo: 'ruim', titulo: 'Proposta de outra empresa', drama: { id: 'proposta', quem: m.id },
+      texto: 'Um banco digital me chamou. Pagam mais e o clima é melhor...',
+      nota: 'Moral baixo abre a porta para propostas de fora.',
+      opcoes: [
+        { rotulo: 'Cobrir a proposta (−15 verba)', fn: () => { aplicar({ orcamento: -15, moral: 3 }); m.stress = clamp(m.stress - 10, 0, 100); logar(`<i class="pxi" data-i="moeda"></i> Proposta coberta: ${m.nome} ficou.`); return `${m.nome} ficou. Saiu caro, mas o conhecimento continua aqui.`; } },
+        { rotulo: 'Deixar ir', fn: () => perderMembro(m, 'proposta de outra empresa') },
+      ] }),
+    atestado: (m) => {
+      const n = m.stress > 80 ? 2 : 1, mot = n > 1 ? null : pick(ATESTADOS);
+      return { quem: m.id, tipo: 'ruim', titulo: 'Atestado médico', drama: { id: 'atestado', quem: m.id, n, motivo: mot && mot.id },
+        texto: `${mot ? mot.texto : `Acordei péssim${m.g}... acho que é esgotamento.`} Vou ficar fora por ${nDias(n)}.`,
+        nota: (mot && mot.nota) || 'Mais estresse, mais afastamento.',
+        opcoes: [{ rotulo: 'Melhoras!', fn: () => {
+          m.ausente = n; logar(`<i class="pxi" data-i="saude"></i> ${m.nome} afastad${m.g} por ${nDias(n)}.`, 'ruim');
+          const b = m.backup ? byId(m.backup) : null;
+          return b && presente(b) ? `${b.nome} foi treinad${b.g} para cobrir e vai segurar parte do trabalho.` : 'Ninguém foi treinado para cobrir: o trabalho dessa pessoa fica parado.';
+        } }] };
+    },
+    bug: () => ({ quem: 'tiao', tipo: 'ruim', titulo: 'Bug em produção!', drama: { id: 'bug' }, texto: 'O carrinho está cobrando o frete duas vezes na versão que está no ar!',
+      nota: 'Qualidade baixa deixa defeito escapar para produção.',
+      opcoes: [{ rotulo: S.up.gco ? 'Fazer rollback' : 'Corrigir às pressas', fn: () => {
+        if (S.up.gco) { aplicar({ cliente: -2 }); logar('<i class="pxi" data-i="volta"></i> Rollback em 10 minutos (GCO).'); return 'Com GCO, a versão estável anterior voltou ao ar em 10 minutos.'; }
+        aplicar({ cliente: -8, progresso: -3, qualidade: -3 }); logar('<i class="pxi" data-i="bug"></i> Bug em produção corrigido às pressas.', 'ruim');
+        return 'Sem baseline nem rollback, a noite foi corrigindo direto em produção.';
+      } }] }),
+    versaoErrada: () => ({ quem: 'carla', tipo: 'ruim', titulo: 'Versão errada no ar', texto: 'Subiram uma versão antiga. Metade das correções sumiu!',
+      nota: 'Sem controle de versões (GCO), isso se repete.',
+      opcoes: [{ rotulo: 'Ai...', fn: () => { aplicar({ progresso: -4, qualidade: -3 }); logar('<i class="pxi" data-i="ciclo"></i> Deploy da versão errada.', 'ruim'); return 'Dias perdidos reaplicando correções.'; } }] }),
+    demo: () => ({ quem: 'marina', tipo: 'bom', titulo: 'Demo elogiada', texto: 'A diretoria viu a demo e adorou. É isso que a gente pediu!',
+      nota: 'Requisito claro faz a entrega bater com o que o cliente espera.',
+      opcoes: [{ rotulo: 'Boa!', fn: () => { aplicar({ cliente: 6, moral: 3 }); logar('<i class="pxi" data-i="brilho"></i> Demo elogiada pela diretoria.', 'bom'); return 'Confiança do cliente e moral da equipe em alta.'; } }] }),
+  };
+
+  // sorteio da partida normal: a chance de cada imprevisto depende do estado
   function sortearEvento() {
     if (S.semana === 1) return null;
     const pres = shuffle(S.equipe.filter(presente));
     for (const m of pres) {
       if (m.stress > 75) {
         let p = (m.stress - 65) / 90 * S.dif.eventos; if (S.up.carreira) p /= 2;
-        if (rand() < p) return { quem: m.id, tipo: 'ruim', titulo: 'Pedido de demissão', texto: 'Não aguento mais esse ritmo. Estou saindo.', drama: { id: 'demissao', quem: m.id },
-          nota: 'Estresse alto por vários dias aumenta a chance de alguém pedir demissão.',
-          opcoes: [{ rotulo: 'Entendi...', fn: () => perderMembro(m, 'esgotamento') }] };
+        if (rand() < p) return IMPREVISTOS.demissao(m);
       }
     }
     if (S.fase >= 2 && S.moral < 55 && rand() < 0.3 * S.dif.eventos) {
       const alvos = pres.filter(m => !m.novo);
-      if (alvos.length) {
-        const m = pick(alvos);
-        return { quem: m.id, tipo: 'ruim', titulo: 'Proposta de outra empresa', drama: { id: 'proposta', quem: m.id },
-          texto: 'Recebi uma proposta de um banco digital. Pagam mais e o clima lá é melhor...',
-          nota: 'Moral baixo deixa a equipe aberta a propostas de fora.',
-          opcoes: [
-            { rotulo: 'Cobrir a proposta (−15 verba)', fn: () => { aplicar({ orcamento: -15, moral: 3 }); m.stress = clamp(m.stress - 10, 0, 100); logar(`<i class="pxi" data-i="moeda"></i> Proposta coberta: ${m.nome} ficou.`); return `${m.nome} ficou. Custou caro, mas o conhecimento continua na casa.`; } },
-            { rotulo: 'Deixar ir', fn: () => perderMembro(m, 'proposta de outra empresa') },
-          ] };
-      }
+      if (alvos.length) return IMPREVISTOS.proposta(pick(alvos));
     }
     const drama = sortearDrama(pres);
     if (drama) return drama;
     for (const m of pres) {
-      if (rand() < clamp((m.stress - 35) / 180, 0, 0.35) * S.dif.eventos) {
-        const n = m.stress > 80 ? 2 : 1;
-        return { quem: m.id, tipo: 'ruim', titulo: 'Atestado médico', drama: { id: 'atestado', quem: m.id, n },
-          texto: `Acordei péssim${m.g}${m.stress > 80 ? '... acho que é esgotamento' : ''}. Vou ficar fora ${n === 1 ? 'por 2 dias' : 'por 4 dias'}.`,
-          nota: 'Quanto maior o estresse, maior a chance de afastamento.',
-          opcoes: [{ rotulo: 'Melhoras!', fn: () => {
-            m.ausente = n; logar(`<i class="pxi" data-i="saude"></i> ${m.nome} afastad${m.g} por ${n * 2} dias.`, 'ruim');
-            const b = m.backup ? byId(m.backup) : null;
-            return b && presente(b) ? `${b.nome} foi treinad${b.g} para cobrir e vai segurar parte do trabalho.` : 'Ninguém foi treinado para cobrir: o trabalho dessa pessoa fica parado.';
-          } }] };
-      }
+      if (rand() < clamp((m.stress - 35) / 180, 0, 0.35) * S.dif.eventos) return IMPREVISTOS.atestado(m);
     }
-    if (S.fase === 3 && rand() < (100 - S.qualidade) / 130 * S.dif.eventos) {
-      return { quem: 'tiao', tipo: 'ruim', titulo: 'Bug em produção!', drama: { id: 'bug' }, texto: 'O carrinho está cobrando o frete duas vezes na versão que está no ar!',
-        nota: 'Quanto menor a qualidade, mais defeitos escapam para produção.',
-        opcoes: [{ rotulo: S.up.gco ? 'Fazer rollback' : 'Corrigir às pressas', fn: () => {
-          if (S.up.gco) { aplicar({ cliente: -2 }); logar('<i class="pxi" data-i="volta"></i> Rollback em 10 minutos (GCO).'); return 'Com a Gerência de Configuração, a versão anterior estável voltou ao ar em 10 minutos.'; }
-          aplicar({ cliente: -8, progresso: -3, qualidade: -3 }); logar('<i class="pxi" data-i="bug"></i> Bug em produção corrigido às pressas.', 'ruim');
-          return 'Sem baseline nem rollback, a equipe passou a noite corrigindo direto em produção.';
-        } }] };
-    }
-    if (S.fase >= 2 && !S.up.gco && !S.flags.versionamento && rand() < 0.2 * S.dif.eventos && noTime(byId('carla'))) {
-      return { quem: 'carla', tipo: 'ruim', titulo: 'Versão errada no ar', texto: 'Subiram uma versão antiga para homologação. Metade das correções sumiu!',
-        nota: 'Sem controle de versões (Gerência de Configuração), esse tipo de acidente se repete.',
-        opcoes: [{ rotulo: 'Ai...', fn: () => { aplicar({ progresso: -4, qualidade: -3 }); logar('<i class="pxi" data-i="ciclo"></i> Deploy da versão errada.', 'ruim'); return 'Dias perdidos reaplicando correções.'; } }] };
-    }
-    if (S.clareza >= 70 && rand() < 0.25) {
-      return { quem: 'marina', tipo: 'bom', titulo: 'Demo elogiada', texto: 'A diretoria viu a demo e adorou. É exatamente o que a gente pediu!',
-        nota: 'Requisitos claros fazem a entrega bater com a expectativa do cliente.',
-        opcoes: [{ rotulo: 'Boa!', fn: () => { aplicar({ cliente: 6, moral: 3 }); logar('<i class="pxi" data-i="brilho"></i> Demo elogiada pela diretoria.', 'bom'); return 'Confiança do cliente e moral da equipe em alta.'; } }] };
-    }
+    if (S.fase === 3 && rand() < (100 - S.qualidade) / 130 * S.dif.eventos) return IMPREVISTOS.bug();
+    if (S.fase >= 2 && !S.up.gco && !S.flags.versionamento && rand() < 0.2 * S.dif.eventos && noTime(byId('carla'))) return IMPREVISTOS.versaoErrada();
+    if (S.clareza >= 70 && rand() < 0.25) return IMPREVISTOS.demo();
     return null;
   }
-
   function sortearCarta() {
     const ok = (c) => !S.usadas.has(c.id) && (!c.cond || c.cond(S));
+    if (S.apresentacao) {
+      const c = CARTAS.find(x => x.id === (ROTEIRO[S.semana - 1] || {}).carta);
+      if (c && ok(c)) return c;
+    }
     let pool = CARTAS.filter(c => c.fases.includes(S.fase) && ok(c));
     if (!pool.length) pool = CARTAS.filter(ok);
     if (!pool.length) { S.usadas.clear(); pool = CARTAS.filter(c => c.fases.includes(S.fase) && (!c.cond || c.cond(S))); }
@@ -397,13 +428,15 @@ const Jogo = (() => {
   function encerrar(tipo, motivo) { S.etapa = 'fim'; S.fim = { tipo, motivo }; emit('fim', S.fim); }
 
   // =================== API PÚBLICA (ações do jogador) ===================
-  function novo(seed, dificuldade = 'normal') {
+  function novo(seed, dificuldade = 'normal', apresentacao = false) {
     rand = seed ? mulberry32(seed) : Math.random;
     const dif = DIFICULDADES[dificuldade] || DIFICULDADES.normal;
     CFG.META_ENTREGA = dif.metaEntrega; CFG.META_QUALIDADE = dif.metaQualidade;
+    Object.assign(CFG, CALENDARIO[apresentacao ? 'apresentacao' : 'normal']);
+    const pm = apresentacao ? PM_APRESENTACAO : 0;
     S = {
-      seed, dificuldade: DIFICULDADES[dificuldade] ? dificuldade : 'normal', dif,
-      semana: 1, fase: 1, etapa: 'intro', pa: CFG.PONTOS_ACAO, pm: 0, pmTotal: 0, ...CFG.INICIO, orcamento: CFG.INICIO.orcamento + dif.verba,
+      seed, dificuldade: DIFICULDADES[dificuldade] ? dificuldade : 'normal', dif, apresentacao,
+      semana: 1, fase: 1, etapa: 'intro', pa: CFG.PONTOS_ACAO, pm, pmTotal: pm, ...CFG.INICIO, orcamento: CFG.INICIO.orcamento + dif.verba,
       medRodada: 0,
       equipe: equipeInicial(), up: {}, flags: {}, pendentes: [], decisoes: [], tardias: [], log: [], hist: [],
       usadas: new Set(), crunchSemana: false, crunchTotal: 0, hhSemana: false, hhTotal: 0, promovido: false, contratados: 0,
@@ -489,7 +522,7 @@ const Jogo = (() => {
     if (S.etapa !== 'carta' || (lado !== 'sim' && lado !== 'nao')) return;
     const c = S.carta, op = c[lado];
     const d = aplicar(op.ef);
-    (op.atraso || []).forEach(a => S.pendentes.push({ sem: S.semana + a.sem, ef: a.ef, msg: a.msg, origem: { semana: S.semana, titulo: c.titulo, escolha: op.rotulo } }));
+    (op.atraso || []).forEach(a => S.pendentes.push({ sem: S.semana + rodadasDe(a.sem), ef: a.ef, msg: a.msg, origem: { semana: S.semana, titulo: c.titulo, escolha: op.rotulo } }));
     S.usadas.add(c.id);
     S.decisoes.push({ semana: S.semana, titulo: c.titulo, escolha: op.rotulo, conceito: c.conceito, boaPratica: !!d.pm });
     S.resultado = { c, op, d };
@@ -503,7 +536,7 @@ const Jogo = (() => {
     const rel = { sem: S.semana, tardias: [], alertas: [] };
     // 1) produção: capacidade × clareza dos requisitos × (1 − retrabalho)
     const bruta = producaoBruta(), fR = fatorReq(), retr = retrabalho();
-    const rit = S.dif.ritmo, ganho = bruta * rit * fR * (1 - retr / 100);
+    const rit = S.dif.ritmo * CFG.PRODUCAO, ganho = bruta * rit * fR * (1 - retr / 100);
     S.progresso = clamp(S.progresso + ganho, 0, 100);
     rel.prod = { bruta: bruta * rit, ganho, retr, perdaReq: bruta * rit * (1 - fR), perdaRetr: bruta * rit * fR * retr / 100 };
     // 2) qualidade: pressão do prazo puxa para baixo; QA e GQA seguram
@@ -534,7 +567,7 @@ const Jogo = (() => {
       if (!noTime(m)) return;
       if (m.ausente > 0) {
         m.ausente--; m.stress = clamp(m.stress - 20, 0, 100);
-        if (m.ausente === 0) rel.alertas.push(`<i class="pxi" data-i="volta"></i> ${m.nome} volta daqui a 2 dias.`);
+        if (m.ausente === 0) rel.alertas.push(`<i class="pxi" data-i="volta"></i> ${m.nome} volta daqui a ${nDias()}.`);
       } else if (!m.folga) m.stress = clamp(m.stress + inc, 0, 100);
     });
     // 8) consequências tardias de decisões antigas
@@ -552,7 +585,7 @@ const Jogo = (() => {
     if (!S.up.req && S.clareza < 40) rel.alertas.push('<i class="pxi" data-i="ajuda"></i> A equipe parece confusa sobre o que construir...');
     if (!S.up.med && retr >= 25) rel.alertas.push('<i class="pxi" data-i="ciclo"></i> Parece que muita coisa está sendo refeita...');
     if (visQualidade() === 0) rel.alertas.push('<i class="pxi" data-i="cadeado"></i> Medição baixa: ninguém sabe dizer como está a qualidade do produto.');
-    else if (!S.medRodada) rel.alertas.push('<i class="pxi" data-i="desce"></i> Nenhuma medida coletada nestes 2 dias: a medição caiu.');
+    else if (!S.medRodada) rel.alertas.push(`<i class="pxi" data-i="desce"></i> Nenhuma medida coletada nestes ${nDias()}: a medição caiu.`);
     S.hist.push({ sem: S.semana, progresso: S.progresso, qualidade: S.qualidade, clareza: S.clareza, retrabalho: retr, ganho, moral: S.moral, cliente: S.cliente, medicao: nivelMedicao() });
     S.relatorio = rel; S.etapa = 'relatorio';
     emit('semana', rel);
@@ -638,6 +671,6 @@ const Jogo = (() => {
     novo, comecarFase, resolverEvento, usarAcao, desfazerAcao, irParaCarta, escolher, fecharSemana, proximaSemana, comprar, sairDaLoja, verFinal, escolherNaCena,
     acao, acaoDisponivel, alvosAcao, alvos2Acao, escolherBackup, candidatosBackup, podeComprar, podeDesfazer, preverEfeitos, projecao, retrabalho, nivelAtual, licoes,
     nivelMedicao, visQualidade, lojaLiberada, grupoTravado, GRUPO_LIVRE,
-    byId, chegou, noTime, presente, cobertura, media, dias, rotulo,
+    byId, chegou, noTime, presente, cobertura, media, dias, rotulo, nDias, naRodada, ROTEIRO,
   };
 })();

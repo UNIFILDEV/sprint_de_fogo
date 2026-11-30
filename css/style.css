@@ -34,7 +34,7 @@ canvas.px { image-rendering: pixelated; display: block; }
   border: 3px solid var(--tinta); border-radius: 12px; padding: 9px 16px; cursor: pointer;
   box-shadow: 0 4px 0 var(--tinta); transition: transform .06s, box-shadow .06s, background .15s; position: relative; top: 0;
 }
-.btn:hover:not(:disabled) { background: #fff8ea; transform: translateY(-2px); box-shadow: 0 6px 0 var(--tinta); }
+.btn:hover:not(:disabled) { background: #fff8ea; box-shadow: 0 6px 0 var(--tinta); }
 .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--tinta); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.primario { background: linear-gradient(180deg, var(--fogo2), var(--fogo)); color: #2a0f00; }
@@ -135,7 +135,7 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 /* ---------- ações ---------- */
 #acoes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .acao { display: flex; gap: 8px; align-items: center; text-align: left; font: inherit; color: var(--texto); background: #fff; border: 2px solid var(--tinta); border-radius: 12px; padding: 6px 9px; cursor: pointer; box-shadow: 0 3px 0 var(--tinta); transition: transform .06s, box-shadow .06s; }
-.acao:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 var(--tinta); background: #fff8ea; }
+.acao:hover:not(:disabled) { box-shadow: 0 5px 0 var(--tinta); background: #fff8ea; }
 .acao:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--tinta); }
 .acao:disabled { opacity: .38; cursor: not-allowed; box-shadow: none; }
 .a-ic { font-size: 22px; }
@@ -209,7 +209,21 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 .cena[data-dir="nao"] .brilho-nao, .cena[data-dir="sim"] .brilho-sim { opacity: calc(var(--forca, 0) * .9); }
 /* Setas pulsando dos dois lados convidam a arrastar */
 .mesa-carta { display: flex; align-items: center; gap: 14px; }
-.seta-lado { font-size: 26px; text-shadow: 2px 2px 0 var(--tinta); animation: chamar 1.1s ease-in-out infinite; user-select: none; }
+.seta-lado { font-size: 26px; text-shadow: 2px 2px 0 var(--tinta); animation: chamar 1.1s ease-in-out infinite; user-select: none; background: none; border: none; padding: 8px; cursor: pointer; }
+.escolhas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.escolhas .btn { font-size: 16px; padding: 8px 12px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: 1 1 0; min-width: 0; max-width: 280px; text-align: left; }
+.escolhas .btn b { font-size: 16px; }
+.escolha-sim b { text-align: right; }
+.prevs { display: flex; flex-wrap: wrap; gap: 4px; }
+.escolha-sim .prevs { justify-content: flex-end; }
+.prev { font-size: 13px; padding: 1px 6px; border: 2px solid var(--tinta); background: #fff; white-space: nowrap; }
+.prev.bom { background: #d4f7e6; color: #11633f; }
+.prev.ruim { background: #ffd9dd; color: #8c1525; }
+.prev.neutro { color: var(--sutil); border-style: dashed; }
+.prev .pxi { width: 12px; height: 12px; vertical-align: -0.1em; }
+.escolha-nao, .escolha-nao:hover:not(:disabled) { background: #ffd9dd; }
+.escolha-sim, .escolha-sim:hover:not(:disabled) { background: #d4f7e6; }
+.escolhas .btn:hover:not(:disabled) { filter: brightness(1.04) drop-shadow(0 6px 0 var(--tinta)); }
 .seta-nao { color: var(--vermelho); } .seta-sim { color: var(--verde); animation-name: chamar-dir; }
 @keyframes chamar { 50% { transform: translateX(-6px); opacity: .55; } }
 @keyframes chamar-dir { 50% { transform: translateX(6px); opacity: .55; } }
@@ -269,7 +283,7 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 .menu-rodape { font-family: var(--px); color: #e6d9ff; font-size: 14px; text-shadow: 2px 2px 0 var(--tinta); }
 
 /* ---------- tutor ---------- */
-#tutor { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; align-items: flex-end; gap: 8px; max-width: 440px; animation: entrar .3s; }
+#tutor { position: fixed; left: 16px; bottom: 16px; z-index: 55; display: flex; align-items: flex-end; gap: 8px; max-width: 440px; animation: entrar .3s; }
 .tutor-px { width: 84px; height: 84px; background: #ffe6ad; border: 3px solid var(--tinta); border-radius: 14px; box-shadow: var(--sombra); flex-shrink: 0; }
 .tutor-balao { background: #fff; border: 3px solid var(--tinta); border-radius: 16px; padding: 10px 12px; box-shadow: var(--sombra); }
 .tutor-balao b { font-family: var(--px); font-size: 14px; color: var(--sutil); }
@@ -282,6 +296,9 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 .modal-box.larga { max-width: 1000px; }
 .modal-box h2 { font-size: 26px; }
 .modal-acoes { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+/* o botão de seguir fica sempre à vista, mesmo quando a janela rola (ex.: Loja) */
+.modal-box { overflow-x: hidden; }
+.modal-box .modal-acoes { position: sticky; bottom: -22px; z-index: 3; background: var(--papel); margin: 18px -22px -22px; padding: 12px 22px 16px; border-top: 2px dashed var(--papel3); }
 .intro-fase { text-align: center; }
 .fase-num { font-family: var(--px); font-weight: 700; letter-spacing: .08em; font-size: 14px; color: var(--sutil); margin-bottom: 8px; }
 .px-titulo { font-family: var(--px); font-weight: 700; letter-spacing: .04em; font-size: 40px; color: var(--fogo); text-shadow: 3px 3px 0 var(--tinta); margin: 6px 0 16px; }
@@ -482,32 +499,13 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 /* trilha: um respiro entre as semanas (3 rodadas de 2 dias = 6 dias úteis) */
 .trilha span.fim-semana { margin-right: 6px; }
 
-/* ---------- só as letras acentuadas ----------
-   A DotGothic16 é desenhada numa grade fixa: para o acento caber na célula
-   ela encolhe a letra (o Ó fica baixinho, o Ç sobe para a cedilha caber).
-   Aqui só o bloco Latin-1 acentuado (U+00C0–U+00FF) vem da VT323, que tem o
-   mesmo traço de 1px e deixa o acento passar por cima e a cedilha descer.
-   O resto do texto continua DotGothic16. */
-@font-face {
-  font-family: 'PxAcento';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  /* 145% igualaria a altura, mas esticaria o traço de 1px para 1,45px e o
-     navegador arredondaria para 2px — o acento saía em negrito. 120% é o
-     limite em que o traço ainda arredonda para 1px, igual ao resto do texto. */
-  size-adjust: 120%;
-  src: url(https://fonts.gstatic.com/s/vt323/v18/pxiKyp0ihIEF2isfFJXUdVNF.woff2) format('woff2');
-  unicode-range: U+00C0-00FF;
-}
-
 /* =========================================================
    PIXEL ART — fonte, molduras com cantos em degrau e ícones
    Tudo abaixo sobrescreve o visual "vetorial" acima.
    ========================================================= */
 :root {
-  --px: 'PxAcento', 'DotGothic16', 'Courier New', monospace;
-  --corpo: 'PxAcento', 'DotGothic16', 'Courier New', monospace;
+  --px: 'Fredoka', 'Trebuchet MS', sans-serif;
+  --corpo: 'Fredoka', 'Trebuchet MS', sans-serif;
   --tit: 'Press Start 2P', monospace;
 
   /* unidade do pixel da moldura (= espessura da borda) */
@@ -526,7 +524,7 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
   );
 }
 
-body { font-size: 16px; -webkit-font-smoothing: none; font-smooth: never; }
+body { font-size: 16px; }
 small { font-size: .85em; }
 
 /* ---------- moldura em degrau (borda 3px) ---------- */
@@ -731,39 +729,29 @@ h2 .pxi, h3 .pxi, h4 .pxi, .px-titulo .pxi { vertical-align: -0.12em; }
 h2 .pxi, h3 .pxi, .px-titulo .pxi, .final-topo h1 .pxi { margin-right: 4px; }
 .cd-pular .pxi { width: 14px; height: 14px; }
 
-/* ---------- afinação para a DotGothic16 ----------
-   Ela só tem peso 400: o negrito sintético do browser borra os pontos.
-   Em vez disso, engrossamos a letra com uma sombra de exatamente 1px,
-   que mantém tudo alinhado à grade e sem antialias. */
-b, strong, th, h1, h2, h3, h4 { font-weight: 400; text-shadow: 1px 0 0 currentColor; }
-.btn, .hud-chip span, .hud-semana span, .m-nome, .placa b, .linha-rel b { font-weight: 400; }
+/* ---------- afinação para a Fredoka ----------
+   Arredondada e larga: lê bem no telão. Negrito de verdade (pesos 400 a 700). */
+b, strong, th, h1, h2, h3, h4 { font-weight: 600; }
+.btn, .hud-chip span, .hud-semana span, .m-nome, .placa b, .linha-rel b { font-weight: 600; }
 
-/* a grade de pontos da fonte pede alguns px a mais nos textos miúdos */
 small { font-size: .9em; }
-.a-txt { font-size: 13px; }
-.a-txt small { font-size: 12.5px; }
+.a-txt { font-size: 14px; }
+.a-txt small { font-size: 13px; }
 .a-txt b { font-size: 15px; }
 .tag, .chip { font-size: 13px; }
-.m-tags .chip, .estado { font-size: 12px; }
-.up-desc, .up-ef, .up-lock { font-size: 13.5px; }
+.m-tags .chip, .estado { font-size: 12.5px; }
+.up-desc, .up-ef, .up-lock { font-size: 14px; }
 .g-nome, .g-val { font-size: 13.5px; }
-.hud-chip small { font-size: 11px; letter-spacing: .04em; }
-#log, .bloqueado-txt, .carta-tag, .origem, .legenda { font-size: 13px; }
-.placa small, .membro small { font-size: 12.5px; }
-/* siglas (REQ, VV, GPR…) precisam de respiro: na grade de pontos as letras colam */
-.tag { letter-spacing: .1em; padding: 0 7px; }
+.hud-chip small { font-size: 11.5px; letter-spacing: .04em; }
+#log, .bloqueado-txt, .carta-tag, .origem, .legenda { font-size: 13.5px; }
+.placa small, .membro small { font-size: 13px; }
+.tag { letter-spacing: .06em; padding: 0 7px; font-weight: 600; }
 
-/* ---------- títulos grandes: grossura de verdade ----------
-   A DotGothic16 só tem peso 400 e o negrito sintético borra. Aqui o traço é
-   engrossado 1px na própria cor (8 direções) e ganha um contorno escuro
-   1px além, tudo em deslocamentos inteiros — continua pixel perfeito. */
+/* ---------- títulos grandes: peso 700 e sombra dura ---------- */
 .px-titulo, .final-topo h1 {
-  font-weight: 400;
-  text-shadow:
-    1px 0 0 currentColor, -1px 0 0 currentColor, 0 1px 0 currentColor, 0 -1px 0 currentColor,
-    1px 1px 0 currentColor, -1px -1px 0 currentColor, 1px -1px 0 currentColor, -1px 1px 0 currentColor,
-    2px 2px 0 var(--tinta);
-  letter-spacing: .08em;
+  font-weight: 700;
+  text-shadow: 2px 2px 0 var(--tinta);
+  letter-spacing: .04em;
 }
 .px-titulo { font-size: 48px; line-height: 1.15; margin: 4px 0 18px; }
 
@@ -852,7 +840,7 @@ main { grid-template-columns: 276px minmax(0, 1fr) 334px; }
 .aba span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aba .pxi { width: 15px; height: 15px; }
 /* passar o mouse só puxa o papel um pouco; virar a folha é só no clique */
-.aba:hover:not(.ativa):not(:disabled) { background: var(--papel-aba2); padding-top: 9px; }
+.aba:hover:not(.ativa):not(:disabled) { background: var(--papel-aba2); }
 .aba.ativa { background: var(--papel); color: var(--texto); padding-top: 13px; }
 .aba:disabled { cursor: default; opacity: 1; }
 .aba-selo {
@@ -935,7 +923,11 @@ main { grid-template-columns: 276px minmax(0, 1fr) 334px; }
   main { flex: 1 1 auto; min-height: 0; align-items: stretch; }
   .pasta { position: static; height: auto; min-height: 0; }
   .centro { min-height: 0; }
-  .palco { flex: 1 1 auto; min-height: 0; }
+  .palco { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+  /* HUD numa linha só: em 1366×768 e 1280×720 (projetor) os medidores não podem quebrar */
+  .gauges { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+  .gauge { width: 70px; flex-shrink: 1; }
+  .hud-semana small { white-space: nowrap; }
 }
 
 /* ---------- empilhado: a pasta solta a âncora ---------- */
@@ -952,3 +944,86 @@ main { grid-template-columns: 276px minmax(0, 1fr) 334px; }
   .aba { font-size: 12.5px; padding: 4px 2px 6px; gap: 3px; }
   .aba .pxi { width: 13px; height: 13px; }
 }
+
+/* ---------- telas baixas (notebook 1366×768, projetor 1280×720) ----------
+   A carta encolhe para o imprevisto, a decisão e os botões caberem sem rolar. */
+@media (min-width: 1151px) and (max-height: 860px) {
+  .carta { width: 200px; padding: 8px; }
+  .carta.evento { width: 170px; }
+  .evento-tag { font-size: 15px; padding: 4px 10px; margin-bottom: 6px; }
+  .dica { margin-top: 6px; padding: 4px 10px; }
+  .escolhas { margin-top: 8px; }
+}
+
+/* =========================================================
+   MENU · monitor de incidente + quadro da sprint
+   À esquerda o título e um terminal contando a história;
+   à direita um quadro de cortiça em que cada opção é um post-it.
+   ========================================================= */
+#menu { justify-content: center; gap: 14px; }
+.menu-grade { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: center; width: min(1180px, 100%); }
+.menu-esq { display: flex; flex-direction: column; align-items: center; gap: 18px; min-width: 0; }
+.menu-topo { padding-top: 6px; width: 100%; overflow: hidden; }
+.menu-topo #fogo { width: 100%; }
+.quadro-sprint { z-index: 2; }
+.titulo { font-size: clamp(34px, 5.6vw, 72px); }
+
+.monitor { width: min(520px, 100%); background: #0d0a14; border: 3px solid #1a1220; box-shadow: 0 0 0 3px #3a2f4d, 0 10px 0 #1a1220, 0 0 40px rgba(255, 90, 60, .18); }
+.monitor-barra { display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: #2a2236; border-bottom: 2px solid #1a1220; }
+.monitor-barra span { width: 10px; height: 10px; background: #f0465a; }
+.monitor-barra span:nth-child(2) { background: #f5b82e; } .monitor-barra span:nth-child(3) { background: #2fbf7f; }
+.monitor-barra b { margin-left: 8px; font-family: var(--px); font-weight: 500; font-size: 13px; color: #b9a8d6; }
+.monitor-tela { margin: 0; padding: 12px 14px; min-height: 196px; font-family: 'Courier New', monospace; font-size: 15px; line-height: 1.55; color: #c9f5d9; white-space: pre-wrap; text-shadow: 0 0 6px rgba(80, 255, 160, .35);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .03) 0 2px, transparent 2px 4px); }
+.monitor-tela .ruim { color: #ff8a94; text-shadow: 0 0 6px rgba(255, 70, 90, .45); }
+.monitor-tela .bom { color: #7dffb5; }
+.monitor-tela .alerta { color: #ffc24a; text-shadow: 0 0 8px rgba(255, 190, 70, .55); font-weight: 700; }
+.cursor-term { font-style: normal; animation: piscar 1s steps(1) infinite; }
+
+/* quadro de cortiça */
+.quadro-sprint { position: relative; padding: 18px 18px 14px; background: #b98a55 radial-gradient(rgba(0, 0, 0, .12) 1px, transparent 1.5px) 0 0 / 9px 9px;
+  border: 10px solid #6b4426; box-shadow: inset 0 0 0 3px #4a2e18, 0 10px 0 #1a1220, 0 18px 40px rgba(0, 0, 0, .45); animation: entrar .4s; }
+.quadro-tit { margin: -4px auto 14px; width: fit-content; padding: 4px 16px; font-family: var(--tit); font-size: 13px; letter-spacing: .08em; color: #2a1d10; background: #fdf1dc; border: 3px solid #1a1220; transform: rotate(-1.5deg); box-shadow: 3px 3px 0 #1a1220; }
+.postits { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.postit { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px 12px 12px; border: none; cursor: pointer;
+  font-family: var(--px); color: #2a1d10; background: var(--cor); box-shadow: 0 6px 0 rgba(26, 18, 32, .55); transform: rotate(var(--rot, -1deg)); transition: transform .12s, box-shadow .12s; }
+.postit::before { content: ''; position: absolute; top: -9px; left: 50%; width: 46px; height: 16px; transform: translateX(-50%) rotate(-3deg); background: rgba(255, 255, 255, .55); border: 1px solid rgba(26, 18, 32, .2); }
+/* no hover o post-it não se mexe (mexer tira o botão de baixo do mouse e ele fica piscando): só brilha e ganha contorno */
+.postit:hover, .postit:focus-visible { filter: brightness(1.06); box-shadow: 0 6px 0 rgba(26, 18, 32, .55), 0 0 0 3px #1a1220; outline: none; }
+.postit:active { transform: rotate(0deg) translateY(1px); box-shadow: 0 3px 0 rgba(26, 18, 32, .55); }
+.postit small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .65; }
+.postit b { font-size: 17px; font-weight: 700; line-height: 1.2; }
+.postit b .pxi { width: 15px; height: 15px; vertical-align: -0.12em; }
+.postit > span, .postit .dif-desc { font-size: 13px; line-height: 1.3; opacity: .85; color: inherit; text-shadow: none; max-width: none; text-align: left; margin: 0; }
+.p-grande { grid-column: span 2; grid-row: span 2; justify-content: center; padding: 18px; }
+.p-grande b { font-size: 28px; }
+.p-grande > span { font-size: 15px; }
+.p-laranja { --cor: #ffb347; --rot: -2deg; } .p-amarelo { --cor: #fff07a; --rot: 1.5deg; } .p-azul { --cor: #9fd3ff; --rot: -1deg; }
+.p-verde { --cor: #a6f0b8; --rot: 2deg; } .p-rosa { --cor: #ffb3d1; --rot: -2.5deg; } .p-lilas { --cor: #d3c2ff; --rot: 1deg; }
+.p-azul { grid-column: span 3; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+
+.quadro-equipe { margin-top: 16px; padding-top: 10px; border-top: 3px dashed rgba(74, 46, 24, .6); text-align: center; }
+.quadro-equipe > small { display: inline-block; font-family: var(--tit); font-size: 9px; color: #fdf1dc; text-shadow: 2px 2px 0 #4a2e18; margin-bottom: 6px; }
+.quadro-sprint .elenco { gap: 4px; max-width: none; }
+.quadro-sprint .elenco canvas { width: 50px; height: 50px; }
+.quadro-sprint .elenco small { font-size: 11.5px; }
+
+@media (max-width: 900px) {
+  .menu-grade { grid-template-columns: 1fr; }
+  .monitor-tela { min-height: 0; font-size: 13px; }
+  .postits { grid-template-columns: 1fr 1fr; }
+  .p-azul { grid-column: span 2; }
+}
+@media (max-height: 820px) and (min-width: 901px) {
+  .titulo { font-size: clamp(30px, 4.6vw, 58px); }
+  .monitor-tela { min-height: 170px; font-size: 14px; }
+  .quadro-sprint .elenco canvas { width: 42px; height: 42px; }
+}
+
+/* ---------- jogo não é documento: nada de selecionar texto ----------
+   Clicar e arrastar (a carta, os botões, os diálogos) selecionava as letras
+   como um Ctrl+A e o cinza da seleção ficava piscando com o mouse. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: default; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+::selection { background: transparent; }
+button, [data-act] { cursor: pointer; }

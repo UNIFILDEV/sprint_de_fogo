@@ -18,7 +18,7 @@ Object.assign(UI, (() => {
   function telaEvento(S) {
     const ev = S.evento;
     falar(ev.texto, ev.quem);
-    Tutor.dizer('evento', 'Imprevistos dependem do estado da equipe: gente estressada adoece e pede demissão. Documentar e treinar substitutos reduz o estrago.');
+    Tutor.dizer('evento', 'Imprevisto depende do estado da equipe: gente estressada adoece e pede as contas. Documentar e treinar substituto diminui o estrago.');
     return `<div class="cena impacto">
       <div class="evento-tag ${ev.tipo}">${ev.tipo === 'ruim' ? '<i class="pxi" data-i="raio"></i> IMPREVISTO!' : '<i class="pxi" data-i="brilho"></i> BOA NOTÍCIA'}</div>
       <div class="balao" data-act="pular"><b class="b-tit">${ev.titulo}</b><p class="fala" id="fala"></p></div>
@@ -28,7 +28,7 @@ Object.assign(UI, (() => {
   }
   function telaAcoes(S) {
     const b = S.banner;
-    if (S.etapa === 'acoes') Tutor.dizer('acoes', 'A cada 2 dias você tem 2 ações. As marcadas com estrela são boas práticas e rendem Pontos de Maturidade. Mudou de ideia? Use o botão "Trocar" na ação já feita antes de ir para a decisão.', '#acoes');
+    if (S.etapa === 'acoes') Tutor.dizer('acoes', `2 ações a cada ${Jogo.nDias()}. As com estrela são boas práticas e rendem Pontos de Maturidade. Errou? Use "Trocar".`, '#acoes');
     return `${b ? `<div class="banner ${b.tipo}"><b>${b.titulo}:</b> ${b.txt}</div>` : ''}
       <div class="quadro" style="text-align:center"><div class="fase-num">FASE ${S.fase} · ${FASES[S.fase].nome.toUpperCase()}</div>
       ${S.semana === Jogo.CFG.SEMANAS ? '<div class="evento-tag"><i class="pxi" data-i="fogo"></i> RETA FINAL</div>' : ''}<h2>${Jogo.rotulo(S.semana)}</h2><div class="fase-num">SEMANA ${Jogo.dias(S.semana).semana} DE ${Jogo.CFG.DIAS / Jogo.CFG.DIAS_SEMANA} · FALTAM ${Jogo.dias(S.semana).faltam} DIAS</div>
@@ -37,19 +37,42 @@ Object.assign(UI, (() => {
         ? `<button class="btn mini trocar" data-act="desfazer:${i}" title="Desfazer esta ação e escolher outra">Trocar <i class="pxi" data-i="volta"></i></button>` : ''}${x.icone} ${x.texto}${UI.fmtDeltas(x.d)}</li>`).join('')}</ul>` : ''}
       <button class="btn cheio ${S.pa === 0 ? 'primario pulsar' : ''}" data-act="carta">${S.pa > 0 ? 'Pular ações e ir' : 'Ir'} para a decisão →</button></div>`;
   }
+  // O que cada opção mexe na hora, escrito no próprio botão.
+  // Sem processo: só a direção · GPR: a intensidade · MED: o número exato.
+  // As consequências tardias continuam escondidas: elas são parte da lição.
+  const ALTO = 8;
+  function previaOpcao(S, op) {
+    const e = typeof op.ef === 'function' ? op.ef(S) : (op.ef || {});
+    const itens = [];
+    const add = (nome, icone, v, bomSeSobe = true) => { if (v) itens.push({ nome, icone, v, bom: (v > 0) === bomSeSobe }); };
+    for (const k of Jogo.ORDEM_BARS) if (e[k]) add(Jogo.BARS[k].curto, Jogo.BARS[k].icone, e[k]);
+    if (e.medicao) add('Medição', 'tendencia', e.medicao);
+    if (e.stressTodos) add('Estresse do time', 'raio', e.stressTodos, false);
+    for (const k in e) if (k.startsWith('stress_')) { const m = Jogo.byId(k.slice(7)); if (m) add('Estresse ' + m.nome, 'raio', e[k], false); }
+    if (!itens.length) return '<span class="prev neutro">nada muda agora</span>';
+    return itens.map(i => {
+      const seta = i.v > 0 ? 'sobe' : 'desce';
+      const forca = S.up.med ? ` ${i.v > 0 ? '+' : ''}${i.v}`
+        : S.up.gpr && Math.abs(i.v) >= ALTO ? `<i class="pxi" data-i="${seta}"></i><i class="pxi" data-i="${seta}"></i>` : `<i class="pxi" data-i="${seta}"></i>`;
+      return `<span class="prev ${i.bom ? 'bom' : 'ruim'}"><i class="pxi" data-i="${i.icone}"></i> ${i.nome}${S.up.med ? forca : ' ' + forca}</span>`;
+    }).join('');
+  }
   function telaCarta(S) {
     const c = S.carta, ct = CONCEITOS[c.conceito];
     falar(UI.semAspas(c.texto), c.quem);
     setTimeout(ativarSwipe, 0);
-    Tutor.dizer('carta', 'Arraste a carta para a esquerda ou para a direita (ou use as setas do teclado). A cor só mostra o lado: nenhuma escolha é boa ou ruim de cara, e algumas cobram a conta dias depois!');
+    Tutor.dizer('carta', 'Embaixo de cada opção aparece o que sobe e o que cai na hora. Clique ou arraste a carta. Cuidado: algumas escolhas só cobram a conta dias depois.');
     return `<div class="cena">
       <div class="balao" data-act="pular"><b class="b-tit">${c.titulo}</b><p class="fala" id="fala"></p></div>
       <div class="brilho brilho-nao"></div><div class="brilho brilho-sim"></div>
-      <div class="mesa-carta"><span class="seta-lado seta-nao"><i class="pxi" data-i="seta-esq"></i></span>
+      <div class="mesa-carta"><button class="seta-lado seta-nao" data-act="lado:nao" title="${c.nao.rotulo}"><i class="pxi" data-i="seta-esq"></i></button>
       ${cartaPersonagem(c.quem, `<div class="tinta-lado"></div><div class="lbl lbl-nao"><i class="pxi" data-i="seta-esq"></i> ${c.nao.rotulo}</div><div class="lbl lbl-sim">${c.sim.rotulo} <i class="pxi" data-i="play"></i></div>`)}
-      <span class="seta-lado seta-sim"><i class="pxi" data-i="play"></i></span></div>
+      <button class="seta-lado seta-sim" data-act="lado:sim" title="${c.sim.rotulo}"><i class="pxi" data-i="play"></i></button></div>
+      <div class="escolhas">
+        <button class="btn escolha-nao" data-act="lado:nao" data-hint="nao"><b><i class="pxi" data-i="seta-esq"></i> ${c.nao.rotulo}</b><span class="prevs">${previaOpcao(S, c.nao)}</span></button>
+        <button class="btn escolha-sim" data-act="lado:sim" data-hint="sim"><b>${c.sim.rotulo} <i class="pxi" data-i="play"></i></b><span class="prevs">${previaOpcao(S, c.sim)}</span></button></div>
       <div class="carta-tag"><span class="tag">${c.conceito}</span> <span style="color:#fff;text-shadow:1px 1px 0 #1a1220">${ct.nome}</span></div>
-      <p class="dica"><i class="pxi" data-i="ciclo"></i> Arraste a carta para decidir. A cor só indica o lado, não se a ideia é boa.${S.up.gpr ? ' <i class="pxi" data-i="lupa"></i> Ao inclinar, veja quais indicadores serão afetados' + (S.up.med ? ' e com que intensidade.' : '.') : ' <i class="pxi" data-i="cadeado"></i> Sem GPR você decide às cegas.'}</p></div>`;
+      <p class="dica">${S.up.med ? '<i class="pxi" data-i="tendencia"></i> Com Medição você vê o número exato de cada efeito.' : S.up.gpr ? '<i class="pxi" data-i="lupa"></i> Com GPR você vê a intensidade (duas setas = efeito forte). Medição mostra o número.' : '<i class="pxi" data-i="cadeado"></i> Sem processo você só vê se sobe ou cai. GPR mostra a força; Medição, o número.'} Algumas escolhas ainda cobram a conta dias depois.</p></div>`;
   }
   function telaResultado(S) {
     const { c, op, d } = S.resultado, ct = CONCEITOS[c.conceito];
@@ -61,16 +84,16 @@ Object.assign(UI, (() => {
   function telaRelatorio(S) {
     const r = S.relatorio, pr = r.prod, N = Jogo.CFG.SEMANAS;
     const prodTxt = S.up.med
-      ? `<div class="linha-rel"><b><i class="pxi" data-i="foguete"></i> Entrega nestes 2 dias: +${UI.r1(pr.ganho)}%</b></div>
+      ? `<div class="linha-rel"><b><i class="pxi" data-i="foguete"></i> Entrega nestes ${Jogo.nDias()}: +${UI.r1(pr.ganho)}%</b></div>
          <div class="quebra"><span>Capacidade da equipe: ${UI.r1(pr.bruta)}</span><span class="ruim">− requisitos pouco claros: ${UI.r1(pr.perdaReq)}</span><span class="ruim">− retrabalho (${pr.retr}%): ${UI.r1(pr.perdaRetr)}</span></div>`
-      : `<div class="linha-rel"><b><i class="pxi" data-i="foguete"></i> Entrega nestes 2 dias: ≈ +${Math.round(pr.ganho)}%</b></div><p class="sutil"><i class="pxi" data-i="cadeado"></i> Sem Medição (MED) você não sabe quanto foi perdido com retrabalho e requisitos confusos.</p>`;
+      : `<div class="linha-rel"><b><i class="pxi" data-i="foguete"></i> Entrega nestes ${Jogo.nDias()}: ≈ +${Math.round(pr.ganho)}%</b></div><p class="sutil"><i class="pxi" data-i="cadeado"></i> Sem Medição (MED) você não sabe quanto foi perdido com retrabalho e requisitos confusos.</p>`;
     const cliTxt = S.up.gpr
       ? `<div class="linha-rel"><i class="pxi" data-i="pessoas"></i> O plano previa ≈${Math.round(r.cliente.esperado)}% até agora; você está em ${Math.round(S.progresso)}%. ${r.cliente.dc < 0 ? 'A diretoria está preocupada.' : 'A diretoria está tranquila.'}</div>`
       : `<div class="linha-rel"><i class="pxi" data-i="pessoas"></i> ${r.cliente.dc < 0 ? 'A diretoria acha que o projeto está atrasado.' : 'A diretoria parece satisfeita com o ritmo.'}</div>`;
     const tard = r.tardias.map(t => `<div class="tardia ${t.bom ? 'bom' : 'ruim'}"><b><i class="pxi" data-i="relogio"></i> Consequência tardia:</b> ${t.msg}${UI.fmtDeltas(t.d)}
       <div class="origem">${S.up.req ? `<i class="pxi" data-i="volta"></i> Origem (rastreabilidade): ${Jogo.rotulo(t.origem.semana).toLowerCase()} — "${t.origem.titulo}" → ${t.origem.escolha}` : '<i class="pxi" data-i="volta"></i> Origem: ??? <span class="sutil">(sem rastreabilidade você não sabe de onde isso veio)</span>'}</div></div>`).join('');
     const ultima = S.semana === N, fimFase = Jogo.CFG.FIM_FASE.includes(S.semana);
-    Tutor.dizer('relatorio', 'Este é o relatório destes 2 dias. Sem Medição você só vê aproximações e as consequências tardias chegam sem origem. Na Loja de Maturidade isso muda.');
+    Tutor.dizer('relatorio', `O relatório dos últimos ${Jogo.nDias()}. Sem Medição tudo é aproximado e as consequências chegam sem origem. A Loja de Maturidade muda isso.`);
     return `<div class="quadro"><h2><i class="pxi" data-i="grafico"></i> Relatório · ${Jogo.rotulo(r.sem).toLowerCase()}</h2>${prodTxt}${cliTxt}${tard}
       ${r.alertas.length ? `<ul class="alertas">${r.alertas.map(a => `<li>${a}</li>`).join('')}</ul>` : ''}
       ${fimFase && !Jogo.lojaLiberada() ? `<p class="sutil"><i class="pxi" data-i="cadeado"></i> A Loja de Maturidade vai abrir só a seção <b>Nível G</b>: ela exige ${Jogo.CFG.MED_LOJA} ponto de Medição nesta rodada e o nível MPS G.</p>` : ''}

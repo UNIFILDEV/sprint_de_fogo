@@ -25,6 +25,11 @@ const Som = {
         const molhado = c.createGain(); molhado.gain.value = 0.32; rev.connect(molhado).connect(comp);
         this.mus = c.createGain(); this.mus.connect(comp); this.mus.connect(rev);
         this.sfx = c.createGain(); this.sfx.connect(comp); this.sfx.connect(rev);
+        // eco da melodia: repete a nota mais baixinho e mais abafada, dá espaço sem embolar
+        this.eco = c.createGain(); this.eco.gain.value = 0.22;
+        const atraso = c.createDelay(1), volta = c.createGain(), abafa = c.createBiquadFilter();
+        atraso.delayTime.value = 0.3; volta.gain.value = 0.3; abafa.type = 'lowpass'; abafa.frequency.value = 2200;
+        this.eco.connect(atraso); atraso.connect(abafa).connect(volta).connect(atraso); abafa.connect(this.mus);
         const n = sr * 1, b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
         this.ruido = b;
@@ -113,10 +118,24 @@ const Som = {
     lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t0); lg.gain.linearRampToValueAtTime(fr * 0.012, t0 + Math.min(0.25, dur * 0.6));
     lfo.connect(lg);
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.015); g.gain.setValueAtTime(v * 0.8, t0 + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    g.connect(destino);
+    // o filtro abre no ataque e fecha logo: a onda quadrada perde o chiado e fica mais "cantada"
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2;
+    f.frequency.setValueAtTime(fr * 6, t0); f.frequency.exponentialRampToValueAtTime(Math.max(fr * 2.2, 900), t0 + Math.min(0.3, dur));
+    g.connect(f).connect(destino); if (this.eco) f.connect(this.eco);
     [[tipo, 0, 1], ['triangle', 1200, 0.5]].forEach(([tp, det, amp]) => { const o = c.createOscillator(), og = c.createGain(); o.type = tp; o.frequency.value = fr; o.detune.value = det; og.gain.value = amp; lg.connect(o.frequency); o.connect(og).connect(g); o.start(t0); o.stop(t0 + dur + 0.05); });
     lfo.start(t0); lfo.stop(t0 + dur + 0.05);
   },
+  // caixa: corpo afinado que cai + esteira de ruído
+  caixa(v, destino, t0) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(130, t0 + 0.08);
+    g.gain.setValueAtTime(v * 0.6, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+    o.connect(g).connect(destino); o.start(t0); o.stop(t0 + 0.15);
+    this.barulho(0.16, v, 1800, destino, t0, 'bandpass');
+    this.barulho(0.06, v * 0.5, 5000, destino, t0);
+  },
+  // chimbal: fechado curtinho, aberto mais longo
+  chimbal(v, destino, t0, aberto = false) { this.barulho(aberto ? 0.22 : 0.035, v, 8500, destino, t0); },
   // batida de coração: dois golpes graves
   coracao(v, destino, t0) {
     const c = this.ctx;
@@ -276,15 +295,23 @@ const Musica = {
     // ===== faixas do jogo =====
     menu: { bpm: 128, acordes: ['C', 'G', 'Am', 'F'], onda: 'square', vl: .03,
       lead: 'E5 - G5 - C6 - - - B5 - G5 - E5 - D5 - | D5 - - - G5 - B5 - D6 - - - B5 - G5 - | C5 - E5 - A5 - - - G5 - E5 - C5 - E5 - | F5 - - - A5 - G5 - F5 - E5 - D5 - - -',
+      acordesB: ['Am', 'F', 'C', 'G'],
+      leadB: 'A5 - - - G5 - E5 - C5 - - - E5 - G5 - | F5 - - - E5 - D5 - C5 - - - A4 - - - | E5 - G5 - C6 - - - B5 - A5 - G5 - E5 - | D5 - - - - - G5 - B5 - - - D6 - - -',
       baixo: 'x...x...x...x.x.', arp: 'x.x.x.x.x.x.x.x.', k: 'x.......x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
     fase1: { bpm: 92, acordes: ['Am7', 'FM7', 'C', 'G'], onda: 'triangle', vl: .05,
       lead: 'A4 - - - C5 - - - E5 - - - D5 - C5 - | A4 - - - - - - - . . . . . . . . | G4 - - - C5 - - - E5 - - - G5 - E5 - | D5 - - - - - - - . . . . B4 - - -',
+      acordesB: ['F', 'G', 'Em', 'Am'],
+      leadB: 'C5 - - - A4 - C5 - F5 - - - E5 - - - | D5 - - - B4 - D5 - G5 - - - - - - - | E5 - - - B4 - - - G5 - - - E5 - D5 - | C5 - - - - - - - A4 - - - - - - -',
       baixo: 'x.....x.x.......', arp: 'x...x...x...x...', k: 'x.........x.....', s: '....x.......x...', h: '..x...x...x...x.' },
     fase2: { bpm: 118, acordes: ['Dm', 'Bb', 'C', 'A'], onda: 'square', vl: .026,
       lead: 'D5 - F5 - A5 - - - G5 - F5 - E5 - F5 - | D5 - - - Bb4 - D5 - F5 - - - E5 - D5 - | C5 - E5 - G5 - - - F5 - E5 - C5 - E5 - | C#5 - E5 - A5 - - - G5 - E5 - C#5 - - -',
+      acordesB: ['Bb', 'C', 'Dm', 'A'],
+      leadB: 'F5 - - - D5 - F5 - Bb5 - - - A5 - G5 - | G5 - - - E5 - G5 - C6 - - - Bb5 - A5 - | A5 - - - F5 - D5 - F5 - A5 - D6 - - - | C#6 - - - A5 - - - E5 - - - C#5 - - -',
       baixo: 'x.x.x.x.x.x.x.x.', arp: 'x.x.x.x.x.x.x.x.', k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
     fase3: { bpm: 148, acordes: ['Em', 'C', 'D', 'B'], onda: 'square', vl: .026,
       lead: 'E5 - G5 - B5 - E6 - D6 - B5 - G5 - A5 - | G5 - - - E5 - G5 - C6 - B5 - G5 - E5 - | F#5 - A5 - D6 - - - C6 - A5 - F#5 - A5 - | B5 - - - D#5 - F#5 - B5 - - - A5 - F#5 -',
+      acordesB: ['C', 'D', 'Em', 'B'],
+      leadB: 'G5 - E5 - G5 - C6 - B5 - - - G5 - E5 - | A5 - F#5 - A5 - D6 - C6 - - - A5 - F#5 - | B5 - G5 - E5 - G5 - B5 - E6 - D6 - B5 - | D#6 - - - B5 - - - F#5 - - - D#5 - - -',
       baixo: 'x.xxx.xxx.xxx.xx', arp: 'xxxxxxxxxxxxxxxx', k: 'x...x...x...x.x.', s: '....x.......x..x', h: 'xxxxxxxxxxxxxxxx' },
     // Reta final: faixa 8 bits ORIGINAL no clima de abertura de anime J-rock (não reproduz nenhuma música existente)
     climax: { bpm: 176, chip: true, acordes: ['F#m', 'D', 'E', 'C#', 'D', 'E', 'F#m', 'C#'], onda: 'square', vl: .04,
@@ -411,6 +438,7 @@ const Musica = {
     if (!c || !this.atual || !this.bus) return;
     const f = this.FAIXAS[this.atual];
     if (!f.cine && !f._lead) f._lead = parseLead(f.lead.replace(/\|/g, ' '));
+    if (f.leadB && !f._leadB) f._leadB = parseLead(f.leadB.replace(/\|/g, ' '));
     const dur = 60 / f.bpm / 4;
     if (this.prox < c.currentTime) this.prox = c.currentTime + 0.05;
     while (this.prox < c.currentTime + 0.15) { this.nota(f, this.passo, this.prox, dur); this.passo++; this.prox += dur; }
@@ -427,18 +455,26 @@ const Musica = {
       const e = f._lead.ev[p % f._lead.n];
       if (e && !semMelodia) { Som.tom(hz(e.m), dur * e.len * 0.9, 'square', f.vl, 0, D, t); Som.tom(hz(e.m), dur * e.len * 0.8, 'square', f.vl * 0.35, dur * 3, D, t); }
       if (f.k[i] === 'x' && !quebra) Som.bumbo(.24, D, t);
-      if (f.s[i] === 'x') Som.barulho(.14, .08, 1200, D, t);
-      if (f.h[i] === 'x') Som.barulho(.03, .025, 8000, D, t);
+      if (f.s[i] === 'x') Som.caixa(.09, D, t);
+      if (f.h[i] === 'x') Som.chimbal(i % 4 === 2 ? .03 : .02, D, t);
       return;
     }
-    if (i === 0) Som.pad(ac.iv.map(x => hz(57 + ((ac.raiz + 3) % 12) - 3 + x)), dur * 16, f.vpad ?? .011, D, t);
-    if (f.baixo[i] === 'x') Som.baixo(hz(36 + ac.raiz + (f.bpm > 140 && i % 4 === 2 ? 12 : 0)), dur * 1.8, .12, D, t);
-    if (f.arp[i] === 'x') { const m = 72 + ac.raiz + ac.iv[(p >> (f.bpm > 140 ? 0 : 1)) % ac.iv.length]; Som.tom(hz(m), dur * 0.8, 'triangle', .014, 0, D, t); }
-    const e = f._lead.ev[p % f._lead.n];
-    if (e && !semMelodia) Som.melodia(hz(e.m), dur * e.len * 0.95, f.onda, f.vl, D, t);
-    if (semMelodia && i % 4 === 0 && Math.random() < 0.5) Som.epiano(hz(72 + ac.raiz + sorteia(ac.iv)), dur * 6, .022, D, t);
-    if (f.k[i] === 'x' && !quebra) Som.bumbo(.2, D, t);
-    if (f.s[i] === 'x' && !quebra) Som.barulho(.12, .06, 1500, D, t);
-    if (f.h[i] === 'x') Som.barulho(.03, .02, 7000, D, t);
+    // forma da música: A · A · B · respiro (sem melodia, piano solto e batida leve).
+    // No último compasso antes de mudar de parte entra uma virada de caixa.
+    const L = 16 * f.acordes.length, k4 = Math.floor(p / L) % 4;
+    const secao = !f.leadB ? (semMelodia ? 'P' : 'A') : ['A', 'A', 'B', 'P'][k4];
+    const acS = secao === 'B' ? acorde(f.acordesB[bar]) : ac;
+    const ultimoCompasso = (p % L) >= L - 16, virada = ultimoCompasso && i >= 12 && (!f.leadB || k4 >= 1);
+    const leve = secao === 'P' && (p % L) < L / 2;
+    if (i === 0) Som.pad(acS.iv.map(x => hz(57 + ((acS.raiz + 3) % 12) - 3 + x)), dur * 16, f.vpad ?? .011, D, t);
+    if (f.baixo[i] === 'x') Som.baixo(hz(36 + acS.raiz + (f.bpm > 140 && i % 4 === 2 ? 12 : 0) + (secao === 'B' && i % 8 === 6 ? 7 : 0)), dur * 1.8, .12, D, t);
+    if (f.arp[i] === 'x') { const m = 72 + acS.raiz + acS.iv[(p >> (f.bpm > 140 ? 0 : 1)) % acS.iv.length] + (secao === 'B' ? 12 : 0); Som.tom(hz(m), dur * 0.8, 'triangle', secao === 'B' ? .009 : .014, 0, D, t); }
+    const fonte = secao === 'B' ? f._leadB : f._lead, e = fonte.ev[p % fonte.n];
+    if (e && secao !== 'P') Som.melodia(hz(e.m), dur * e.len * 0.95, f.onda, f.vl, D, t);
+    if (secao === 'P' && i % 4 === 0 && Math.random() < 0.5) Som.epiano(hz(72 + acS.raiz + sorteia(acS.iv)), dur * 6, .022, D, t);
+    if (f.k[i] === 'x' && !leve && !quebra) Som.bumbo(.2, D, t);
+    if (virada) Som.caixa(.05 + (i - 12) * .015, D, t);
+    else if (f.s[i] === 'x' && !leve) Som.caixa(.07, D, t);
+    if (f.h[i] === 'x') Som.chimbal(i % 4 === 2 ? .028 : .016, D, t, secao === 'B' && i === 14);
   },
 };

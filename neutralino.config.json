@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "br.faculdade.sprintdefogo",
+  "version": "1.0.0",
+  "defaultMode": "window",
+  "documentRoot": "/www/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": false,
+  "modes": {
+    "window": {
+      "title": "Sprint de Fogo: Deploy ou Morra",
+      "width": 1280,
+      "height": 800,
+      "minWidth": 960,
+      "minHeight": 600,
+      "center": true,
+      "resizable": true,
+      "exitProcessOnClose": true
+    }
+  },
+  "cli": {
+    "binaryName": "sprint-de-fogo",
+    "resourcesPath": "/www/",
+    "binaryVersion": "6.4.0",
+    "clientVersion": "6.4.0",
+    "distributionPath": "/build"
+  }
+}

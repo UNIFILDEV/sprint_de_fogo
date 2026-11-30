@@ -128,7 +128,7 @@ Object.assign(UI, (() => {
       const quemCobre = m.backup ? Jogo.byId(m.backup) : null;
       const tags = (m.doc ? '<span class="chip bom" title="Conhecimento documentado"><i class="pxi" data-i="papel"></i> doc</span>' : '<span class="chip ruim" title="Conhecimento só na cabeça da pessoa"><i class="pxi" data-i="cabeca"></i> sem doc</span>')
         + (quemCobre ? `<span class="chip bom" title="Substituto treinado"><i class="pxi" data-i="ciclo"></i> ${quemCobre.nome}</span>` : '')
-        + (m.treinando && !m.saiu ? '<span class="chip ruim" title="Dividindo estes 2 dias entre o projeto e o treinamento: entrega menos"><i class="pxi" data-i="ciclo"></i> em treinamento</span>' : '');
+        + (m.treinando && !m.saiu ? '<span class="chip ruim" title="Dividindo estes ${Jogo.nDias()} entre o projeto e o treinamento: entrega menos"><i class="pxi" data-i="ciclo"></i> em treinamento</span>' : '');
       const cor = m.stress >= 75 ? 'vermelho' : m.stress >= 50 ? 'amarelo' : 'verde';
       return `<div class="membro ${m.saiu ? 'saiu' : ''}">
         <div class="m-foto ${fora ? 'fora' : ''} ${!m.saiu && !fora && m.stress >= 75 ? 'alerta' : ''}" style="background:${UI.fundo(m.id)}">${Pixel.tag(m.id)}</div>
@@ -151,8 +151,8 @@ Object.assign(UI, (() => {
     const mediu = S.medRodada >= Jogo.CFG.MED_LOJA;
     $('#medicao').innerHTML = `<div class="med-nivel"><span>nível <b>${Math.round(m)}</b>/100</span><div class="b-track"><div class="b-fill ${cor}" style="width:${m}%"></div></div></div>
       <ul class="med-faixas">${faixas.map(([t, lim], i) => `<li class="${i === vis ? 'atual' : i < vis ? 'feita' : ''}"><i class="pxi" data-i="${i <= vis ? 'check' : 'cadeado'}"></i> ${t}${lim ? ` <small>${lim}+</small>` : ''}</li>`).join('')}</ul>
-      <p class="sutil bloqueado-txt">${mediu ? `<i class="pxi" data-i="check"></i> Você mediu <b>${Math.round(S.medRodada)}</b> ponto(s) nestes 2 dias: a Loja de Maturidade abre inteira.`
-        : '<i class="pxi" data-i="alerta"></i> Nenhum ponto de medição nestes 2 dias: a medição vai cair e a Loja abre só a seção <b>Nível G</b>.'}</p>
+      <p class="sutil bloqueado-txt">${mediu ? `<i class="pxi" data-i="check"></i> Você mediu <b>${Math.round(S.medRodada)}</b> ponto(s) nestes ${Jogo.nDias()}: a Loja de Maturidade abre inteira.`
+        : `<i class="pxi" data-i="alerta"></i> Nenhum ponto de medição nestes ${Jogo.nDias()}: a medição vai cair e a Loja abre só a seção <b>Nível G</b>.`}</p>
       ${vis === 3 ? UI.grafico(S.hist) : `<p class="sutil bloqueado-txt"><i class="pxi" data-i="cadeado"></i> O gráfico dia a dia aparece com medição ${F[2]} ou mais. Medir é o que torna o retrabalho visível.</p>`}`;
   }
   function renderLog() {

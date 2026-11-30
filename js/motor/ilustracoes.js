@@ -210,22 +210,44 @@ const Ilustracoes = (() => {
       r(x, 90, 2, 4, OUT); r(x + 4, 90, 2, 4, OUT); if (passo) r(x + 4, 90, 2, 3, '#2d3550');
       if (t > 70) txtC('BEM-VINDO', 22, (t % 6) < 3 ? '#d9263f' : '#1a1220', 1);
     },
-    // jornal na TV: previsão do El Niño
-    jornaltv() {
+    // jornal na TV: a notícia sorteada (ver NOTICIAS em dados/cenas.js)
+    jornaltv(tema = 'tempo') {
+      const TV = {
+        tempo:    ['ALERTA: FRENTE FRIA', 'TEMPESTADES FORTES NAS PROXIMAS SEMANAS - DEFESA CIVIL EM ALERTA - '],
+        jogo:     ['LANCAMENTO DO ANO', 'LENDA DE AURORA 6 CHEGA SEMANA QUE VEM - FILAS NOS SHOPPINGS - '],
+        gripe:    ['SURTO DE GRIPE', 'PROCURA POR ATENDIMENTO DOBROU - VACINE-SE - '],
+        transito: ['OBRAS NA AVENIDA', 'DUAS FAIXAS INTERDITADAS ATE O FIM DO MES - '],
+        rival:    ['CONCORRENCIA', 'LOJA RIVAL LANCA APP PARA A BLACK FRIDAY - '],
+      }[tema] || ['PLANTAO', 'ULTIMAS NOTICIAS - '];
       faixas(['#2a2236', '#352b45']); r(0, 92, W, 16, '#4a3a2a');
       r(26, 4, 140, 86, OUT); r(29, 7, 134, 80, '#0e2a4a');
-      r(29, 7, 74, 58, '#1d4a7a');                                                    // mapa do tempo
-      for (let k = 0; k < 6; k++) r(34 + k * 11, 12 + (k % 3) * 14, 9, 7, '#2f6a4a');
-      for (let k = 0; k < 40; k++) { const a = k * 0.5 + t * 0.15, rr = k * 0.6; r(66 + Math.cos(a) * rr, 36 + Math.sin(a) * rr * 0.7, 2, 2, k % 3 ? '#e8eef5' : '#9aa8c0'); }
-      if ((t % 10) < 5) { r(60, 32, 10, 7, '#ffd23f'); r(63, 39, 4, 6, '#ffd23f'); r(61, 44, 3, 3, '#ffd23f'); }
+      r(29, 7, 74, 58, '#1d4a7a');                                                    // quadro da notícia
+      if (tema === 'tempo') {
+        for (let k = 0; k < 6; k++) r(34 + k * 11, 12 + (k % 3) * 14, 9, 7, '#2f6a4a');
+        for (let k = 0; k < 40; k++) { const a = k * 0.5 + t * 0.15, rr = k * 0.6; r(66 + Math.cos(a) * rr, 36 + Math.sin(a) * rr * 0.7, 2, 2, k % 3 ? '#e8eef5' : '#9aa8c0'); }
+        if ((t % 10) < 5) { r(60, 32, 10, 7, '#ffd23f'); r(63, 39, 4, 6, '#ffd23f'); r(61, 44, 3, 3, '#ffd23f'); }
+      } else if (tema === 'jogo') {                                                    // controle de videogame piscando
+        r(46, 26, 40, 18, '#e8e1d0'); r(44, 30, 6, 14, '#e8e1d0'); r(82, 30, 6, 14, '#e8e1d0');
+        r(52, 32, 8, 2, OUT); r(55, 29, 2, 8, OUT); r(74, 30, 3, 3, (t % 6) < 3 ? '#d9263f' : '#ffd23f'); r(78, 34, 3, 3, '#2fbf7f');
+        txt('NOVO', 54, 14, '#ffd23f');
+      } else if (tema === 'gripe') {                                                   // termômetro subindo
+        r(62, 14, 6, 34, '#e8e1d0'); r(60, 46, 10, 8, '#d9263f'); r(64, 48 - Math.min(30, (t % 40)), 2, Math.min(30, (t % 40)), '#d9263f');
+        txt('39', 74, 22, '#ffffff', 2);
+      } else if (tema === 'transito') {                                                // cones e faixa interditada
+        r(29, 40, 74, 25, '#55555f'); for (let k = 0; k < 6; k++) r(32 + k * 12, 51, 6, 2, '#ffd23f');
+        for (let k = 0; k < 3; k++) { const cxk = 42 + k * 20; r(cxk, 30, 4, 4, '#ff7a1a'); r(cxk - 2, 34, 8, 4, '#ffffff'); r(cxk - 3, 38, 10, 4, '#ff7a1a'); }
+      } else if (tema === 'rival') {                                                   // celular com app concorrente
+        r(56, 12, 22, 40, OUT); r(58, 15, 18, 32, '#8a5cff'); txt('APP', 60, 26, '#ffffff'); r(64, 48, 6, 2, '#888');
+        if ((t % 8) < 4) txt('-70', 82, 20, '#ffd23f');
+      }
       // apresentadora
       r(118, 24, 18, 18, '#c98e6a'); r(116, 20, 22, 8, '#3a2418'); r(116, 26, 4, 18, '#3a2418'); r(134, 26, 4, 18, '#3a2418');
       r(122, 31, 2, 2, OUT); r(130, 31, 2, 2, OUT); r(124, 37, t % 4 < 2 ? 6 : 4, 2, '#8a3a3a');
       r(110, 44, 34, 21, '#2d3550'); r(124, 44, 6, 8, '#ffffff');
-      r(29, 65, 134, 10, '#d9263f'); txt('ALERTA: EL NINO', 33, 68, '#ffffff');
+      r(29, 65, 134, 10, '#d9263f'); txt(TV[0], 33, 68, '#ffffff');
       cx.save(); cx.beginPath(); cx.rect(29, 75, 134, 12); cx.clip();
       r(29, 75, 134, 12, '#14141c');
-      const tick = 'TEMPESTADES FORTES NAS PROXIMAS SEMANAS - DEFESA CIVIL EM ALERTA - ';
+      const tick = TV[1];
       const larg = Pixel.larguraTexto(tick, 1), x0 = 163 - (t * 2) % larg;
       txt(tick, x0, 79, '#ffe066'); txt(tick, x0 + larg, 79, '#ffe066');
       cx.restore();

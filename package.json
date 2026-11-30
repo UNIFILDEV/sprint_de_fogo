@@ -1,0 +1,14 @@
+{
+  "name": "sprint-de-fogo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sprint de Fogo: Deploy ou Morra",
+  "scripts": {
+    "copiar": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});for(const p of ['index.html','css','js'])fs.cpSync(p,'www/'+p,{recursive:true})\"",
+    "desktop": "npm run copiar && neu update && neu run",
+    "build": "npm run copiar && node -e \"require('fs').rmSync('build',{recursive:true,force:true})\" && neu update && neu build && node -e \"const fs=require('fs');for(const f of fs.readdirSync('build/sprint-de-fogo'))fs.renameSync('build/sprint-de-fogo/'+f,'build/'+f);fs.rmdirSync('build/sprint-de-fogo')\""
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "11.6.0"
+  }
+}

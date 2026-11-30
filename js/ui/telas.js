@@ -33,7 +33,7 @@ Object.assign(UI, (() => {
     const liberada = Jogo.lojaLiberada(), mediu = S.medRodada >= Jogo.CFG.MED_LOJA, temG = n !== '—';
     const item = (ok, txt) => `<li class="${ok ? 'feita' : 'falta'}"><i class="pxi" data-i="${ok ? 'check' : 'xis'}"></i> ${txt}</li>`;
     const trava = `<div class="loja-trava"><b><i class="pxi" data-i="cadeado"></i> Seção trancada</b>
-      <ul>${item(mediu, `Pelo menos ${Jogo.CFG.MED_LOJA} ponto de Medição na rodada — ${mediu ? `você mediu ${Math.round(S.medRodada)}` : 'nenhuma medida foi coletada nestes 2 dias'}`)}
+      <ul>${item(mediu, `Pelo menos ${Jogo.CFG.MED_LOJA} ponto de Medição na rodada — ${mediu ? `você mediu ${Math.round(S.medRodada)}` : `nenhuma medida foi coletada nestes ${Jogo.nDias()}`}`)}
       ${item(temG, `Nível MR-MPS-SW G — ${temG ? `você está no nível ${n}` : 'implante GPR + REQ na seção acima'}`)}</ul>
       <small>Sem medir, não há dado para decidir onde investir o processo. É assim no MPS.BR também.</small></div>`;
     const scroll = modalAberto() ? $('#modal-box').scrollTop : 0;
@@ -55,7 +55,7 @@ Object.assign(UI, (() => {
   }
   function abrirLoja() {
     desenharLoja();
-    Tutor.dizer('loja', 'Aqui você transforma boas práticas em processo. O nível G (GPR + REQ) tira você do "voo às cegas" e abre as outras seções — que também pedem ao menos um ponto de Medição na rodada. Processo implantado vale até o fim do jogo!');
+    Tutor.dizer('loja', 'Aqui boa prática vira processo, e vale até o fim. O nível G (GPR + REQ) acaba com o voo às cegas. As outras seções pedem o G e 1 ponto de Medição na rodada.');
   }
 
   const membroBtn = (act, m, extra = '') => `<button class="btn membro-btn" data-act="${act}">${Pixel.tag(m.id)}<span><b>${m.nome}</b><small>${m.papel} · estresse ${Math.round(m.stress)}${extra}</small></span></button>`;
@@ -71,7 +71,7 @@ Object.assign(UI, (() => {
     const m = Jogo.byId(alvoId), cands = Jogo.alvos2Acao(a, m);
     abrirModal(`<h2>${a.icone} ${a.nome}</h2>
       <p><b>${m.nome}</b> vai ensinar ${m.modulo}. <b>Quem da equipe vai aprender?</b></p>
-      <p class="sutil"><i class="pxi" data-i="info"></i> Nestes 2 dias as duas pessoas ficam divididas entre o projeto e o treinamento, então as duas entregam menos. O ganho aparece depois: se ${m.nome} faltar ou sair, quem aprendeu cobre ${Math.round(Jogo.cobertura() * 100)}% do trabalho.</p>
+      <p class="sutil"><i class="pxi" data-i="info"></i> Nestes ${Jogo.nDias()} as duas pessoas ficam divididas entre o projeto e o treinamento, então as duas entregam menos. O ganho aparece depois: se ${m.nome} faltar ou sair, quem aprendeu cobre ${Math.round(Jogo.cobertura() * 100)}% do trabalho.</p>
       <div class="seletor">${cands.map(x => membroBtn(`alvo2:${a.id}:${m.id}:${x.id}`, x, x.backup ? ` · já cobre ${Jogo.byId(x.backup).nome}` : '')).join('')}</div>
       <div class="modal-acoes"><button class="btn" data-act="acao:${a.id}">← Voltar</button><button class="btn" data-act="fechar-modal">Cancelar</button></div>`);
   }
@@ -79,9 +79,9 @@ Object.assign(UI, (() => {
   function abrirAjuda() {
     const C = Jogo.CFG;
     abrirModal(`<h2><i class="pxi" data-i="ajuda"></i> Como jogar</h2>
-    <p>Você gerencia o projeto do novo app da <b>Casas X</b>. Faltam ${C.DIAS} dias úteis (5 semanas de 6 dias) para a Black Friday. Cada rodada cobre 2 dias e tem 4 etapas:</p>
+    <p>Você gerencia o projeto do novo app da <b>Casas X</b>. Faltam ${C.DIAS} dias úteis (5 semanas de 6 dias) para a Black Friday. Cada rodada cobre ${C.DIAS_RODADA} dias e tem 4 etapas:</p>
     <div class="caixa"><b><i class="pxi" data-i="raio"></i> 1. Imprevisto</b> — pode acontecer algo (atestado, demissão, bug...). A chance depende do estado da equipe e do projeto.</div>
-    <div class="caixa"><b><i class="pxi" data-i="ferramentas"></i> 2. Ações</b> — você tem ${C.PONTOS_ACAO} pontos: refinar requisitos, revisar código, documentar, treinar um substituto (duas pessoas da equipe, que entregam menos nesses 2 dias), dar folga, pagar um happy hour para o time, hora extra, contratar...</div>
+    <div class="caixa"><b><i class="pxi" data-i="ferramentas"></i> 2. Ações</b> — você tem ${C.PONTOS_ACAO} pontos: refinar requisitos, revisar código, documentar, treinar um substituto (duas pessoas da equipe, que entregam menos nesses ${Jogo.nDias()}), dar folga, pagar um happy hour para o time, hora extra, contratar...</div>
     <div class="caixa"><b><i class="pxi" data-i="carta"></i> 3. Decisão</b> — um personagem pede algo. Arraste a carta para a esquerda ou direita (ou use os botões). Algumas escolhas só cobram a conta dias depois!</div>
     <div class="caixa"><b><i class="pxi" data-i="grafico"></i> 4. Relatório</b> — a equipe produz conforme sua capacidade, a clareza dos requisitos e o retrabalho.</div>
     <p>Boas práticas rendem <b><i class="pxi" data-i="estrela"></i> Pontos de Maturidade</b>. Ao fim das fases 1 e 2 você implanta processos do <b>MR-MPS-SW</b> (níveis G e F) e práticas de gestão de pessoas, que mudam as regras do jogo.</p>
@@ -98,7 +98,7 @@ Object.assign(UI, (() => {
     <p><b>Sprint de Fogo: Deploy ou Morra</b> — jogo original desenvolvido pelo grupo para a disciplina Qualidade de Software: Normas, Modelos e Melhoria Contínua.</p>
     <p><i class="pxi" data-i="brilho"></i> <b>Arte:</b> personagens, ícones, cenário e fogo em pixel art <b>gerados por código</b> (js/motor/pixel.js). Nenhuma imagem externa.</p>
     <p><i class="pxi" data-i="nota"></i> <b>Música e sons:</b> trilha original e efeitos sintetizados em tempo real com a Web Audio API (js/motor/audio.js). Nenhum arquivo de áudio externo.</p>
-    <p><i class="pxi" data-i="fonte"></i> <b>Fontes:</b> Pixelify Sans e Press Start 2P — Google Fonts (SIL Open Font License).</p>
+    <p><i class="pxi" data-i="fonte"></i> <b>Fontes:</b> Fredoka e Press Start 2P — Google Fonts (SIL Open Font License).</p>
     <p><i class="pxi" data-i="predio"></i> Empresa, personagens e situações são fictícios.</p>
     <p><i class="pxi" data-i="livros"></i> Conceitos: SOFTEX — Guia Geral MPS de Software e MPS de RH; ISO/IEC/IEEE 12207.</p></div>
     <div class="modal-acoes"><button class="btn primario" data-act="fechar-modal">Fechar</button></div>`);
@@ -194,8 +194,8 @@ Object.assign(UI, (() => {
         <p class="sutil"><i class="pxi" data-i="estrela"></i> = boa prática de processo. Processos implantados: ${Object.keys(S.up).map(k => UPGRADES.find(u => u.id === k).nome).join(', ') || 'nenhum'}.</p></section>
       <section><h3><i class="pxi" data-i="livros"></i> Conceitos que apareceram</h3><div class="conceitos">${conceitos.map(k => `<span><span class="tag">${k}</span> ${CONCEITOS[k].nome} <small>(${CONCEITOS[k].ref})</small></span>`).join('')}</div></section>
       <section class="creditos"><h3>Créditos</h3><p>Jogo original do grupo para a disciplina Qualidade de Software: Normas, Modelos e Melhoria Contínua. Empresa e personagens fictícios.
-        Pixel art, música e sons gerados por código (Canvas e Web Audio API). Fontes: Pixelify Sans e Press Start 2P (Google Fonts, SIL OFL).</p></section>
-      <div class="modal-acoes"><button class="btn primario grande" data-act="reiniciar"><i class="pxi" data-i="ciclo"></i> Jogar de novo</button>${S.seed ? `<button class="btn grande" data-act="reiniciar-seed">Mesma partida (semente ${S.seed})</button>` : ''}<button class="btn grande" data-act="voltar-menu"><i class="pxi" data-i="casa"></i> Menu</button></div></div>`;
+        Pixel art, música e sons gerados por código (Canvas e Web Audio API). Fontes: Fredoka e Press Start 2P (Google Fonts, SIL OFL).</p></section>
+      <div class="modal-acoes"><button class="btn primario grande" data-act="reiniciar"><i class="pxi" data-i="ciclo"></i> Jogar de novo</button><button class="btn grande" data-act="voltar-menu"><i class="pxi" data-i="casa"></i> Menu</button></div></div>`;
     $('#final').classList.remove('oculto'); $('#final').scrollTop = 0;
     const fc = $('#fogo-final'); if (fc) Pixel.criarFogo(fc, 120, 40);
     Pixel.animar();
@@ -210,6 +210,36 @@ Object.assign(UI, (() => {
     const nome = (id) => (PERSONAGENS[id] || equipeInicial().find(m => m.id === id)).nome;
     $('#elenco').innerHTML = elenco.map((id, i) => `<div style="animation-delay:${i * 0.12}s"><canvas class="px" data-char="${id}" width="32" height="32" style="background:${UI.fundo(id)}"></canvas><small>${nome(id)}</small></div>`).join('');
     Pixel.animar();
+    digitarMonitor();
+  }
+  // Monitor de status: a história do jogo contada como log de incidente, em loop.
+  const LOG_MONITOR = [
+    ['$ status casasx.com.br', ''],
+    ['✖ Black Friday passada: 9h fora do ar', 'ruim'],
+    ['✖ requisitos documentados: 0', 'ruim'],
+    ['✖ quem sabe mexer nos pagamentos: só a Ana', 'ruim'],
+    ['✖ versão em produção: ninguém sabe', 'ruim'],
+    ['$ novo-projeto --prazo 30d', ''],
+    ['✔ gerente de projetos contratado: você', 'bom'],
+    ['… faltam 30 dias para a Black Friday', 'alerta'],
+  ];
+  let monitorTimer = null;
+  function digitarMonitor() {
+    const el = $('#monitor'); if (!el) return;
+    clearTimeout(monitorTimer);
+    let linha = 0, letra = 0;
+    const passo = () => {
+      if ($('#menu').classList.contains('oculto')) return;   // parou de mostrar o menu
+      if (linha >= LOG_MONITOR.length) { monitorTimer = setTimeout(() => { linha = 0; letra = 0; passo(); }, 6000); return; }
+      const [txt] = LOG_MONITOR[linha];
+      letra++;
+      const feitas = LOG_MONITOR.slice(0, linha).map(([t, c]) => `<span class="${c}">${t}</span>`);
+      const atual = `<span class="${LOG_MONITOR[linha][1]}">${txt.slice(0, letra)}</span><i class="cursor-term">█</i>`;
+      el.innerHTML = feitas.concat(atual).join('\n');
+      if (letra >= txt.length) { linha++; letra = 0; monitorTimer = setTimeout(passo, txt.startsWith('$') ? 500 : 700); }
+      else monitorTimer = setTimeout(passo, txt.startsWith('$') ? 55 : 22);
+    };
+    passo();
   }
 
   return { abrirModal, fecharModal, modalAberto, abrirIntroFase, abrirLoja, desenharLoja, abrirSeletor, abrirSeletor2, abrirAjuda, abrirCreditos, abrirPausa, abrirSalaMusica, abrirLancamento, mostrarFinal, mostrarMenu };

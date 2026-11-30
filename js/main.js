@@ -49,12 +49,15 @@
     // no início de cada rodada pode haver uma cena de diálogo e/ou a cutscene do imprevisto
     if ((e === 'evento' || e === 'acoes') && semanaCenaChecada !== S.semana) {
       semanaCenaChecada = S.semana;
-      const c = UI.cenas && CENAS.find(x => !cenasVistas.has(x.id) && x.quando(S));
+      // no modo apresentação uma rodada cobre os dias de várias rodadas normais,
+      // então todas as cenas desses dias tocam em sequência
+      const novas = UI.cenas ? CENAS.filter(x => !cenasVistas.has(x.id) && x.quando(S)) : [];
+      const cenas = S.apresentacao ? novas : novas.slice(0, 1);
       const dr = UI.cenas && e === 'evento' && S.evento.drama && DRAMAS_CENA[S.evento.drama.id];
-      if (c || dr) {
+      if (cenas.length || dr) {
         $('#palco').innerHTML = ''; UI.reiniciarPalco();
         (async () => {
-          if (c) await tocarCena(c, S);
+          for (const c of cenas) if (c.quando(Jogo.S)) await tocarCena(c, Jogo.S);   // uma escolha pode mudar o estado
           if (dr) await Dialogo.tocar(dr(S.evento.drama, S), { palco: true });
           restaurarMusica(); UI.renderPalco(); Pixel.animar();
         })();
@@ -94,14 +97,19 @@
   Eventos.on('fim', () => Musica.parar());
 
   // ---------- partida ----------
-  async function novoJogo(seed) {
+  // Depois da primeira partida da sessão, as seguintes começam direto: sem prólogo,
+  // sem a cena de boas-vindas e sem repetir as dicas do Hélio que você já viu.
+  let jaJogou = false;
+  async function novoJogo(seed, apresentacao = false) {
+    const rapido = jaJogou; jaJogou = true;
     if (Transicao.coberta) return;
     await Transicao.fechar('pixels', 500);
     $('#final').classList.add('oculto'); $('#menu').classList.add('oculto');
-    UI.fecharModal(); Tutor.reset(); UI.reiniciarPalco();
+    UI.fecharModal(); if (!rapido) Tutor.reset(); else Tutor.fechar(); UI.reiniciarPalco();
     etapaAnterior = null; cenasVistas.clear(); semanaCenaChecada = 0;
+    if (rapido) cenasVistas.add('kickoff');
     UI.construirHUD();
-    if (!UI.cenas) { $('#app').classList.remove('oculto'); await Transicao.abrir('pixels'); Jogo.novo(seed, dificuldade); return; }
+    if (!UI.cenas || rapido) { $('#app').classList.remove('oculto'); await Transicao.abrir('pixels'); Jogo.novo(seed, dificuldade, apresentacao); return; }
     // prólogo ilustrado: a queda da última Black Friday
     $('#app').classList.add('oculto');
     Pixel.Cenario.definirFase(0); Musica.parar(1.2);   // a trilha do prólogo entra com a primeira cena
@@ -110,7 +118,7 @@
     await prologo;
     await Transicao.fechar('iris', 450);
     $('#app').classList.remove('oculto');
-    Jogo.novo(seed, dificuldade);   // abre o Episódio 1 (com sua própria transição)
+    Jogo.novo(seed, dificuldade, apresentacao);   // abre o Episódio 1 (com sua própria transição)
   }
   // dificuldade escolhida no menu (lembrada entre visitas)
   const NIVEIS = Object.keys(Jogo.DIFICULDADES);
@@ -125,11 +133,16 @@
     UI.prefs('dif', dificuldade); mostrarDificuldade(); Som.clique();
   }
   UI.escolher = (lado) => { FX.pularTudo(); UI.limparHint(); Jogo.escolher(lado); };
-  function iniciarAudioMenu() {
+  // O navegador só libera o som depois do primeiro gesto: o menu já aparece pronto
+  // e a música entra no primeiro clique ou tecla (se não for para sair do menu).
+  function liberarAudio(e) {
+    if (Som.ctx) return;
     Som.init();
-    $('#press').classList.add('oculto'); $('#menu-botoes').classList.remove('oculto');
-    Musica.atual = null; Musica.tocar('menu'); Som.compra();
+    const noMenu = !$('#menu').classList.contains('oculto');
+    if (noMenu && !(e && e.target.closest && e.target.closest('[data-act]'))) { Musica.atual = null; Musica.tocar('menu'); }
   }
+  document.addEventListener('pointerdown', liberarAudio, true);
+  document.addEventListener('keydown', liberarAudio, true);
   function aplicarPrefsSom() {
     $('#h-mus').classList.toggle('desligado', !Musica.on);
     $('#h-som').classList.toggle('desligado', !Som.on);
@@ -142,14 +155,12 @@
     const t = e.target.closest('[data-act]');
     if (!t || t.disabled) return;
     const [act, a1, a2, a3] = t.dataset.act.split(':');
-    if (act !== 'press') Som.init();
+    Som.init();
     switch (act) {
-      case 'press': iniciarAudioMenu(); break;
       case 'dificuldade': trocarDificuldade(); break;
       case 'iniciar': { const sp = new URLSearchParams(location.search).get('seed'); Som.clique(); novoJogo(sp ? +sp : 0); break; }
-      case 'iniciar-seed': Som.clique(); novoJogo(2026); break;
-      case 'reiniciar': novoJogo(0); break;
-      case 'reiniciar-seed': novoJogo(Jogo.S.seed); break;
+      case 'iniciar-seed': Som.clique(); novoJogo(0, true); break;
+      case 'reiniciar': novoJogo(0, Jogo.S.apresentacao); break;   // joga de novo no mesmo modo
       case 'voltar-menu': Transicao.passar(() => { etapaAnterior = 'menu'; UI.mostrarMenu(); }, 'iris'); break;
       case 'ajuda': UI.abrirAjuda(); break;
       case 'creditos': UI.abrirCreditos(); break;
@@ -181,6 +192,7 @@
       case 'evento': Jogo.resolverEvento(+a1); break;
       case 'carta': Jogo.irParaCarta(); break;
       case 'escolher': UI.escolher(a1); break;
+      case 'lado': if (Jogo.S.etapa === 'carta') UI.lancarCarta(a1) || UI.escolher(a1); break;
       case 'fechar': Jogo.fecharSemana(); break;
       case 'proxima': Jogo.proximaSemana(); break;
       case 'ver-final': Jogo.verFinal(); break;
@@ -191,14 +203,20 @@
   });
 
   // ---------- entrada: mouse (dicas e som de hover) ----------
-  let ultimoHover = null;
+  let ultimoHover = null, ultimaDica = null;
   document.addEventListener('mouseover', (e) => {
-    const t = e.target.closest('[data-hint]'); if (t) UI.mostrarHint(t.dataset.hint);
+    const t = e.target.closest('[data-hint]');
+    if (t && t !== ultimaDica) UI.mostrarHint(t.dataset.hint);   // só ao entrar num botão novo, senão a dica reinicia a cada ícone
+    ultimaDica = t;
     const b = e.target.closest('.btn:not(:disabled), .acao:not(:disabled)');
     if (b && b !== ultimoHover && Som.ctx) Som.hover();
     ultimoHover = b;
   });
-  document.addEventListener('mouseout', (e) => { if (e.target.closest('[data-hint]')) UI.limparHint(); });
+  // só limpa a dica quando o mouse sai do botão de verdade (passar entre o texto e os ícones de dentro não conta)
+  document.addEventListener('mouseout', (e) => {
+    const t = e.target.closest('[data-hint]');
+    if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) { UI.limparHint(); ultimaDica = null; }
+  });
 
   // ---------- entrada: controles de volume (menu de pausa) ----------
   document.addEventListener('input', (e) => {
@@ -212,7 +230,6 @@
   // ---------- entrada: teclado ----------
   document.addEventListener('keydown', (e) => {
     if (!$('#menu').classList.contains('oculto')) {
-      if (!$('#press').classList.contains('oculto') && (e.key === 'Enter' || e.key === ' ')) iniciarAudioMenu();
       return;
     }
     if (!emJogo()) return;

@@ -50,9 +50,9 @@ const Testes = (() => {
       break;
     }
   }
-  function partida(seed, nomeEst, aoPasso, dif = 'normal') {
+  function partida(seed, nomeEst, aoPasso, dif = 'normal', apresentacao = false) {
     const est = ESTRATEGIAS[nomeEst];
-    Jogo.novo(seed, dif);
+    Jogo.novo(seed, dif, apresentacao);
     let passos = 0;
     while (Jogo.S.etapa !== 'fim') {
       if (++passos > 800) throw new Error(`partida travou na etapa "${Jogo.S.etapa}" (semente ${seed})`);
@@ -186,6 +186,33 @@ const Testes = (() => {
         && P('facil', 'nivelG') >= P('normal', 'nivelG') && P('normal', 'nivelG') >= P('dificil', 'nivelG')
         && ['facil', 'normal', 'dificil'].every(d => P(d, 'heroismo') === 0) && P('dificil', 'processo') >= 50;
       return { ok, det: '% de vitórias ' + JSON.stringify(porDif) };
+    });
+    testar('Modo apresentação: 6 rodadas de 5 dias, decisões do roteiro e imprevistos sorteados', () => {
+      const erros = [], cartas = [], dramas = new Set();
+      partida(2026, 'processo', (S) => { if (S.etapa === 'carta' && !cartas.includes(S.carta.id)) cartas.push(S.carta.id); }, 'normal', true);
+      const C = Jogo.CFG, S = Jogo.S;
+      if (S.hist.length !== 6 || C.FIM_FASE.join() !== '2,4' || Jogo.rotulo(6) !== 'Dias 26–30') erros.push(`calendário: ${S.hist.length} rodadas, fases ${C.FIM_FASE}, última "${Jogo.rotulo(6)}"`);
+      const esperadas = Jogo.ROTEIRO.map(r => r.carta);
+      if (cartas.join() !== esperadas.join()) erros.push(`cartas ${cartas.join(', ')} (esperado ${esperadas.join(', ')})`);
+      const conceitos = new Set(cartas.map(id => CARTAS.find(c => c.id === id).conceito));
+      ['REQ', 'GPR', 'RH', 'MED', 'VV', 'CICLO'].forEach(k => { if (!conceitos.has(k)) erros.push('faltou o conceito ' + k); });
+      // as catástrofes continuam aparecendo nas partidas curtas
+      for (let s = 1; s <= 60; s++) partida(s, 'processo', (S) => { if (S.etapa === 'evento' && S.evento.drama) dramas.add(S.evento.drama.id); }, 'normal', true);
+      ['tempestade', 'acidente', 'funeral'].forEach(id => { if (!dramas.has(id)) erros.push('catástrofe nunca sorteada: ' + id); });
+      // cada cena da história cabe em alguma das 6 rodadas
+      CENAS.filter(c => /naRodada\(s, \d+\)/.test(c.quando.toString())).forEach(c => {
+        const n = +c.quando.toString().match(/naRodada\(s, (\d+)\)/)[1];
+        if (![1, 2, 3, 4, 5, 6].some(t => Jogo.naRodada({ semana: t }, n))) erros.push('cena fora do calendário: ' + c.id);
+      });
+      Jogo.novo(1);
+      if (Jogo.CFG.SEMANAS !== 15) erros.push('o calendário curto vazou para a partida normal');
+      return { ok: !erros.length, det: erros.join('; ') || `dramas vistos em 60 partidas: ${[...dramas].join(', ')}` };
+    });
+    testar('Modo apresentação: processo vence e heroísmo perde', () => {
+      const r = {};
+      ['processo', 'heroismo'].forEach(e => { r[e] = 0; for (let s = 1; s <= 40; s++) if (partida(s, e, null, 'normal', true).tipo === 'vitoria') r[e]++; });
+      Jogo.novo(1);
+      return { ok: r.processo >= 36 && r.heroismo === 0, det: `vitórias em 40: processo ${r.processo}, heroísmo ${r.heroismo}` };
     });
     testar('Calendário: 30 dias úteis (5 semanas de 6 dias) em 15 rodadas de 2 dias, 3 fases de 5 rodadas', () => {
       const C = Jogo.CFG; return { ok: C.SEMANAS === 15 && C.FIM_FASE.join() === '5,10' && C.DIAS === 30 && Jogo.rotulo(1) === 'Dias 1–2' && Jogo.rotulo(15) === 'Dias 29–30' && Jogo.dias(4).semana === 2 && Jogo.dias(15).semana === 5, det: `${C.DIAS} dias em ${C.SEMANAS} rodadas de ${C.DIAS_RODADA} dias; fases terminam nas rodadas ${C.FIM_FASE.join(' e ')}` };

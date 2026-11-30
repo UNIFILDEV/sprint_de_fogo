@@ -7,7 +7,7 @@
   <meta name="description" content="Jogo educativo sobre MR-MPS-SW, Gerência de Projetos, Engenharia de Requisitos, ISO/IEC/IEEE 12207 e gestão de pessoas.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -82,23 +82,32 @@
 
   <div id="menu">
     <div id="sakura" aria-hidden="true"></div>
-    <div class="menu-topo">
-      <canvas id="fogo" aria-hidden="true"></canvas>
-      <h1 class="titulo">SPRINT<br>DE FOGO</h1>
-      <div class="slogan">— DEPLOY OU MORRA —</div>
+    <div class="menu-grade">
+      <section class="menu-esq">
+        <div class="menu-topo">
+          <canvas id="fogo" aria-hidden="true"></canvas>
+          <h1 class="titulo">SPRINT<br>DE FOGO</h1>
+          <div class="slogan">— DEPLOY OU MORRA —</div>
+        </div>
+        <div class="monitor" aria-label="Situação do projeto">
+          <div class="monitor-barra"><span></span><span></span><span></span><b>status · casasx.com.br</b></div>
+          <pre class="monitor-tela" id="monitor"></pre>
+        </div>
+      </section>
+      <section class="quadro-sprint" id="menu-botoes">
+        <h2 class="quadro-tit">QUADRO DA SPRINT</h2>
+        <div class="postits">
+          <button class="postit p-laranja p-grande" data-act="iniciar"><small>tarefa #1</small><b><i class="pxi" data-i="play"></i> Novo jogo</b><span>Salve a próxima Black Friday</span></button>
+          <button class="postit p-amarelo" data-act="iniciar-seed" title="A história inteira em 6 rodadas de 5 dias"><small>tarefa #2</small><b><i class="pxi" data-i="tela"></i> Modo apresentação</b><span>Partida curta para a aula</span></button>
+          <button class="postit p-azul" data-act="dificuldade" id="btn-dif"><small>prioridade</small><b><i class="pxi" data-i="balanca"></i> <span id="btn-dif-txt">Dificuldade: Normal</span></b><span class="dif-desc" id="dif-desc"></span></button>
+          <button class="postit p-verde" data-act="ajuda"><b><i class="pxi" data-i="ajuda"></i> Como jogar</b></button>
+          <button class="postit p-rosa" data-act="musicas"><b><i class="pxi" data-i="nota"></i> Sala de música</b></button>
+          <button class="postit p-lilas" data-act="creditos"><b><i class="pxi" data-i="estrela"></i> Créditos</b></button>
+        </div>
+        <div class="quadro-equipe"><small>EQUIPE</small><div id="elenco" class="elenco"></div></div>
+      </section>
     </div>
-    <div id="elenco" class="elenco"></div>
-    <div class="menu-botoes oculto" id="menu-botoes">
-      <button class="btn grande primario" data-act="iniciar"><i class="pxi" data-i="play"></i><span>Novo jogo</span></button>
-      <button class="btn grande" data-act="iniciar-seed" title="Mesma sequência de eventos sempre — ideal para apresentar"><i class="pxi" data-i="tela"></i><span>Modo apresentação</span></button>
-      <button class="btn grande" data-act="dificuldade" id="btn-dif"><i class="pxi" data-i="balanca"></i><span id="btn-dif-txt">Dificuldade: Normal</span></button>
-      <small class="dif-desc" id="dif-desc"></small>
-      <button class="btn grande" data-act="ajuda"><i class="pxi" data-i="ajuda"></i><span>Como jogar</span></button>
-      <button class="btn grande" data-act="musicas"><i class="pxi" data-i="nota"></i><span>Sala de música</span></button>
-      <button class="btn grande" data-act="creditos"><i class="pxi" data-i="estrela"></i><span>Créditos</span></button>
-    </div>
-    <button id="press" class="press" data-act="press"><i class="pxi" data-i="play"></i> CLIQUE PARA COMEÇAR</button>
-    <div class="menu-rodape">1 jogador · 5 a 10 min · Qualidade de Software — MR-MPS-SW</div>
+    <div class="menu-rodape">1 jogador · 5 a 10 min · Qualidade de Software · MR-MPS-SW</div>
   </div>
 
   <div id="tutor" class="oculto"></div>

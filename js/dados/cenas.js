@@ -9,7 +9,7 @@
    cena: { id, quando(s), falas (lista ou função s => lista), escolha? }
      escolha: { pergunta, opcoes: [{ rotulo, ef, resposta: fala }] }
      Os efeitos (ef) usam as mesmas chaves das cartas.
-   Cada cena aparece no máximo uma vez por partida, no início da rodada (a cada 2 dias).
+   Cada cena aparece no máximo uma vez por partida, no início da rodada.
    ========================================================= */
 
 // cena   → quadro ilustrado e animado (js/motor/ilustracoes.js)
@@ -42,69 +42,91 @@ const PROLOGO = [
   { quem: null, cena: 'calendario', trilha: 'titulo', acao: 'sino', texto: 'Faltam 30 dias de trabalho para a Black Friday.' },
 ];
 
+// Notícias possíveis no jornal do meio-dia (cena 'previsao'). Cada uma prepara um tipo de problema.
+const NOTICIAS = [
+  { id: 'tempo', manchete: '"A meteorologia alerta: uma frente fria deve trazer tempestades fortes à região nas próximas semanas."', comentarios: [
+    { quem: 'tiao', texto: 'Tempestade e prédio velho... Vou conferir o nobreak. E alguém aqui faz backup do código, né?' },
+    { quem: 'diego', texto: '...backup tipo... salvar o arquivo?' } ] },
+  { id: 'jogo', manchete: '"Lenda de Aurora 6 chega às lojas na semana que vem. Fãs já acampam na porta dos shoppings."', comentarios: [
+    { quem: 'diego', texto: 'Eu já fiz a pré-venda. Só vou jogar à noite, juro.' },
+    { quem: 'juliana', texto: 'Engraçado como os atestados sempre aumentam em semana de lançamento de jogo...' } ] },
+  { id: 'gripe', manchete: '"Secretaria de Saúde confirma surto de gripe. Procura por atendimento dobrou em uma semana."', comentarios: [
+    { quem: 'carla', texto: 'Ótimo. Metade do escritório espirrando e a gente sem ninguém para cobrir ninguém.' },
+    { quem: 'juliana', texto: 'Se alguém faltar, quem segura a parte dela? Bom pensar nisso antes.' } ] },
+  { id: 'transito', manchete: '"Obras interditam duas faixas da avenida principal até o fim do mês. Motoristas e motoboys devem redobrar a atenção."', comentarios: [
+    { quem: 'ana', texto: 'Mais uma hora no trânsito todo dia. E ainda tem gente vindo de moto nessa bagunça.' },
+    { quem: 'tiao', texto: 'Quem chegar tarde e sair tarde vai virar zumbi até a Black Friday.' } ] },
+  { id: 'rival', manchete: '"Loja rival anuncia app novo para a Black Friday e promete entrega em uma hora."', comentarios: [
+    { quem: 'raimundo', texto: 'Estão vendo? Se o nosso cair de novo, o cliente vai embora de vez!' },
+    { quem: 'helio', texto: 'Pressa sem processo foi o que derrubou o sistema no ano passado. Calma e plano.' } ] },
+];
+
 const CENAS = [
   // ---------- roteiro fixo ----------
-  { id: 'kickoff', quando: s => s.semana === 1, falas: [
+  { id: 'kickoff', quando: s => Jogo.naRodada(s, 1), falas: () => [
     { quem: 'marina', texto: 'Oi! Sou a Marina, represento as lojas. Trouxe uma lista ENORME de ideias para o app!' },
     { quem: 'ana', texto: 'Antes de sair programando, a gente precisa entender o que é prioridade, né?' },
-    { quem: 'helio', texto: 'Exato. A cada 2 dias tem um imprevisto, duas ações e uma decisão. Boas práticas viram Pontos de Maturidade.' },
+    { quem: 'helio', texto: `Exato. A cada ${Jogo.nDias()} tem um imprevisto, duas ações e uma decisão. Boas práticas viram Pontos de Maturidade.` },
   ] },
-  { id: 'previsao', quando: s => s.semana === 2, falas: [
-    { quem: null, cena: 'jornaltv', sfx: 'jornal', texto: 'Na TV da copa, o jornal do meio-dia.' },
-    { quem: null, cena: 'jornaltv', texto: '"A meteorologia alerta: o El Niño deve trazer tempestades fortes à região nas próximas semanas."' },
-    { quem: 'tiao', texto: 'Tempestade e prédio velho... Vou conferir o nobreak. E alguém aqui faz backup do código, né?' },
-    { quem: 'diego', texto: '...backup tipo... salvar o arquivo?' },
-  ] },
-  { id: 'cafe', quando: s => s.semana === 3 && Jogo.presente(Jogo.byId('bruno')), falas: [
+  // jornal do meio-dia: a notícia é sorteada a cada partida
+  { id: 'previsao', quando: s => Jogo.naRodada(s, 2), falas: () => {
+    const n = NOTICIAS[Math.floor(Math.random() * NOTICIAS.length)];
+    return [
+      { quem: null, cena: 'jornaltv:' + n.id, sfx: 'jornal', texto: 'Na TV da copa, o jornal do meio-dia.' },
+      { quem: null, cena: 'jornaltv:' + n.id, texto: n.manchete },
+      ...n.comentarios,
+    ];
+  } },
+  { id: 'cafe', quando: s => Jogo.naRodada(s, 3) && Jogo.presente(Jogo.byId('bruno')), falas: [
     { quem: 'bruno', texto: 'Ei, chefe... posso falar uma coisa rapidinho?' },
     { quem: 'bruno', texto: 'Às vezes eu não sei se o que estou fazendo é mesmo o que a Marina quer.' },
   ], escolha: { opcoes: [
     { rotulo: 'Vamos combinar validações com ela', ef: { clareza: 4 }, resposta: { quem: 'bruno', texto: 'Valeu! Assim eu fico bem mais seguro.' } },
     { rotulo: 'Faz do jeito que achar melhor', ef: { clareza: -3 }, resposta: { quem: 'bruno', texto: '...tá bom. Vou tentar adivinhar, então.' } },
   ] } },
-  { id: 'aniversario', quando: s => s.semana === 4 && Jogo.presente(Jogo.byId('bruno')), falas: [
+  { id: 'aniversario', quando: s => Jogo.naRodada(s, 4) && Jogo.presente(Jogo.byId('bruno')), falas: [
     { quem: 'carla', texto: 'Psiu! Hoje é aniversário do Bruno. Ele acha que ninguém lembrou.' },
     { quem: 'bruno', texto: '...ninguém lembrou mesmo. Tudo bem. Projeto apertado, né.' },
   ], escolha: { opcoes: [
     { rotulo: 'Parar 15 minutos para um bolo', ef: { moral: 5, progresso: -1, stress_bruno: -10 }, resposta: { quem: 'bruno', pose: 'bravo', texto: 'Vocês... sério?! Ninguém nunca fez isso por mim num trabalho. Valeu, gente!' } },
     { rotulo: 'Parabéns rápido e de volta ao código', ef: { moral: -2 }, resposta: { quem: 'bruno', texto: 'Valeu, chefe. Vou voltar pro meu bug.' } },
   ] } },
-  { id: 'fim-fase1', quando: s => s.semana === 5, falas: [
+  { id: 'fim-fase1', quando: s => Jogo.naRodada(s, 5), falas: [
     { quem: 'raimundo', texto: 'Já passou um terço do prazo. Quero ver resultado, não reunião!' },
-    { quem: 'helio', texto: 'Daqui a 2 dias abre a Loja de Maturidade. Hora de transformar boas práticas em processo.' },
+    { quem: 'helio', texto: 'No fim destes dias abre a Loja de Maturidade. Hora de transformar boas práticas em processo.' },
   ] },
-  { id: 'nivel-g', quando: s => s.semana === 6 && s.up.gpr && s.up.req, falas: [
+  { id: 'nivel-g', quando: s => Jogo.naRodada(s, 6) && s.up.gpr && s.up.req, falas: [
     { quem: 'helio', texto: 'Nível G implantado! Agora você enxerga o plano e os requisitos.' },
-    { quem: 'helio', texto: 'Repare: ao analisar uma decisão, os indicadores afetados se destacam. Antes você decidia às cegas.' },
+    { quem: 'helio', texto: 'Repare: agora cada decisão mostra a força do efeito, e não só se sobe ou cai.' },
   ] },
-  { id: 'sem-processo', quando: s => s.semana === 6 && !s.up.gpr && !s.up.req, falas: [
-    { quem: 'helio', texto: 'Você não implantou nenhum processo. Tudo bem... mas vai continuar decidindo às cegas.' },
+  { id: 'sem-processo', quando: s => Jogo.naRodada(s, 6) && !s.up.gpr && !s.up.req, falas: [
+    { quem: 'helio', texto: 'Você não implantou nenhum processo. Vai continuar vendo só se as coisas sobem ou caem, sem saber quanto.' },
     { quem: 'raimundo', texto: 'Processo, processo... eu só quero o app pronto!' },
   ] },
-  { id: 'clima-ruim', quando: s => s.semana === 8 && s.moral < 60, falas: [
+  { id: 'clima-ruim', quando: s => Jogo.naRodada(s, 8) && s.moral < 60, falas: [
     { quem: 'juliana', texto: 'Preciso te contar: o pessoal está exausto. Ouvi gente falando em pedir as contas.' },
   ], escolha: { opcoes: [
     { rotulo: 'Organizar um dia de folga coletiva', ef: { stressTodos: -10, progresso: -2, moral: 4 }, resposta: { quem: 'juliana', texto: 'Eles vão agradecer. Gente descansada erra menos.' } },
     { rotulo: 'Agora não dá, o prazo está apertado', ef: { moral: -4 }, resposta: { quem: 'juliana', texto: 'Então torça para ninguém sair...' } },
   ] } },
-  { id: 'clima-bom', quando: s => s.semana === 8 && s.moral >= 60, falas: [
+  { id: 'clima-bom', quando: s => Jogo.naRodada(s, 8) && s.moral >= 60, falas: [
     { quem: 'juliana', texto: 'Fiz uma pesquisa rápida: a equipe está motivada e o ritmo está sustentável!' },
     { quem: 'diego', texto: 'Pela primeira vez no ano eu não estou sonhando com bug.' },
   ] },
-  { id: 'go-live', quando: s => s.semana === 11, falas: [
+  { id: 'go-live', quando: s => Jogo.naRodada(s, 11), falas: [
     { quem: 'tiao', texto: 'Começou a reta final. Montei a "sala de guerra" para a Black Friday.' },
     { quem: 'carla', texto: 'E eu montei a lista de testes. Ela é... grande.' },
     { quem: 'helio', texto: 'Agora tudo o que foi feito antes vai cobrar a conta. Para o bem ou para o mal.' },
   ] },
-  { id: 'madrugada-sincera', quando: s => s.semana === 12 && Jogo.presente(Jogo.byId('ana')) && Jogo.presente(Jogo.byId('diego')), falas: [
+  { id: 'madrugada-sincera', quando: s => Jogo.naRodada(s, 12) && Jogo.presente(Jogo.byId('ana')) && Jogo.presente(Jogo.byId('diego')), falas: [
     { quem: null, cena: 'madrugada', trilha: 'noite', texto: '23h40. Só duas telas ainda acesas no escritório.' },
     { quem: 'diego', texto: 'Ana... sobre o ano passado. Eu faço piada com a "correçãozinha", mas até hoje eu sonho com aquela noite.' },
     { quem: 'ana', texto: 'Eu sei, Diego. Todo mundo sabe. O erro não foi seu: foi de um processo que deixava qualquer um subir qualquer coisa.' },
     { quem: 'diego', texto: 'Desta vez vai ser diferente.' },
     { quem: 'ana', texto: 'Vai. Agora vai dormir. Gente cansada é que derruba servidor.' },
   ] },
-  { id: 'vespera', quando: s => s.semana === 15, falas: s => [
-    { quem: 'raimundo', texto: 'Últimos dois dias. A imprensa inteira vai estar de olho no nosso app.' },
+  { id: 'vespera', quando: s => Jogo.naRodada(s, 15), falas: s => [
+    { quem: 'raimundo', texto: `Últimos ${Jogo.nDias()}. A imprensa inteira vai estar de olho no nosso app.` },
     { quem: 'ana', texto: 'Seja o que tiver que ser...' },
     { quem: 'helio', texto: Jogo.nivelAtual() === '—' ? 'Sem processo, agora é torcer.' : 'Seja o que o processo garantiu. Vocês se prepararam.' },
   ], escolha: { opcoes: [
@@ -142,7 +164,7 @@ const nomeDe = (id) => (Jogo.byId(id) || PERSONAGENS[id] || { nome: id }).nome;
 const DRAMAS_CENA = {
   atestado: (d) => [
     { quem: null, cena: 'atestado:' + d.quem, trilha: 'melancolia', sfx: 'celular', texto: '06h12. O celular vibra no escuro.' },
-    { quem: d.quem, cena: 'atestado:' + d.quem, texto: d.n > 1 ? 'Eu tentei levantar... e o corpo não obedeceu. Acho que eu passei do limite.' : 'Febre de 39 graus. Juro que eu queria estar aí.' },
+    { quem: d.quem, cena: 'atestado:' + d.quem, texto: d.n > 1 ? 'Eu tentei levantar... e o corpo não obedeceu. Acho que eu passei do limite.' : ((ATESTADOS.find(a => a.id === d.motivo) || ATESTADOS[0]).fala) },
   ],
   demissao: (d) => [
     { quem: null, cena: 'despedida:' + d.quem, trilha: 'melancolia', texto: `Fim do expediente. ${nomeDe(d.quem)} esvazia a gaveta em silêncio.` },
@@ -159,7 +181,7 @@ const DRAMAS_CENA = {
   ],
   tempestade: () => [
     { quem: null, cena: 'tempestade', trilha: 'tempestade', sfx: 'trovao', texto: '15h40. O céu ficou preto como se fosse noite.' },
-    { quem: 'tiao', cena: 'tempestade', texto: 'É a frente fria do El Niño. A Defesa Civil fala em rajadas de 90 km/h.' },
+    { quem: 'tiao', cena: 'tempestade', texto: 'Frente fria chegando de uma vez. A Defesa Civil fala em rajadas de 90 km/h.' },
     { quem: null, cena: 'apagao', acao: 'apagao', texto: 'Um estalo. Um zumbido. E então... escuridão.' },
     { quem: ['ana', 'diego', 'bruno'].find(id => Jogo.presente(Jogo.byId(id))) || 'tiao', cena: 'apagao', texto: 'NÃO! Eu não tinha feito commit!' },
   ],
