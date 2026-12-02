@@ -98,7 +98,7 @@ O resumo que aparece quando a partida acaba tem 7 partes:
 ## Como abrir
 
 - **No navegador:** abra o `index.html` (Chrome, Edge ou Firefox).
-- **Como programa:** os executáveis para Windows, Linux e Mac ficam na pasta `build/`. Copie o executável junto com o `resources.neu`. No Mac, na primeira vez, abra com o botão direito → Abrir.
+- **Como programa:** os executáveis para Windows, Linux e Mac ficam na pasta `build/`. Copie o executável junto com o `resources.neu`. No Linux, leve também o `jogar-linux.sh` e abra com `./jogar-linux.sh` (ele configura o WebKitGTK automaticamente e, se o sistema não tiver `libwebkit2gtk-4.1-0`, abre em janela via Chrome/Chromium ou no navegador padrão). No Mac, na primeira vez, abra com o botão direito → Abrir.
 
 ## Referências
 

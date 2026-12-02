@@ -175,10 +175,12 @@ const Pixel = (() => {
 
   const piscando = {}; let falando = null, tick = 0;
   function animar() {
+    if (document.hidden) return;
     tick++;
     for (const id in piscando) { piscando[id]--; if (piscando[id] < -1) piscando[id] = 25 + (Math.random() * 50 | 0); }
     // corpos inteiros das cutscenes: piscam, falam e andam
     document.querySelectorAll('canvas[data-corpo]').forEach(cv => {
+      if (cv.offsetParent === null) return;
       const id = cv.dataset.corpo;
       if (!(id in piscando)) piscando[id] = 10 + (Math.random() * 40 | 0);
       let k = piscando[id] <= 0 ? 'piscar' : 'normal';
@@ -188,6 +190,7 @@ const Pixel = (() => {
       const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(corpo(id, k, pose), 0, 0, cv.width, cv.height);
     });
     document.querySelectorAll('canvas[data-char]').forEach(cv => {
+      if (cv.offsetParent === null) return;
       const id = cv.dataset.char, q = quadros(id);
       if (!(id in piscando)) piscando[id] = 10 + (Math.random() * 40 | 0);
       let k = piscando[id] <= 0 ? 'piscar' : 'normal';
@@ -265,7 +268,7 @@ const Pixel = (() => {
     function iniciar() {
       cv = document.getElementById('cenario'); cx = cv.getContext('2d');
       addEventListener('resize', ajustar); ajustar();
-      setInterval(() => { t++; desenhar(); }, 100);
+      setInterval(() => { if (document.hidden) return; t++; desenhar(); }, 100);
     }
     function ajustar() {
       const e = Math.max(3, Math.round(innerHeight / 135));
@@ -366,6 +369,7 @@ const Pixel = (() => {
     for (let x = 0; x < w; x++) f[(h - 1) * w + x] = N;
     const id = setInterval(() => {
       if (!document.body.contains(cv)) { clearInterval(id); return; }
+      if (document.hidden || cv.offsetParent === null) return;
       for (let x = 0; x < w; x++) for (let y = 1; y < h; y++) {
         const src = y * w + x, p = f[src];
         if (!p) { f[src - w] = 0; continue; }

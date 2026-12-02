@@ -104,7 +104,7 @@ const Ilustracoes = (() => {
       }
     },
     // sala de servidores pegando fogo
-    servidor() {
+    servidor(...args) {
       faixas(['#0d0b14', '#151221', '#1c1729']);
       r(0, 96, W, 12, '#120f1a');
       [24, 78, 132].forEach((x0, k) => {
@@ -114,6 +114,7 @@ const Ilustracoes = (() => {
         if (t > 14 + k * 3) for (let f = 0; f < 8; f++) r(x0 + 4 + f * 4, 14 - ((t + f * 3) % 5), 3, 4 + ((t + f) % 3), f % 2 ? '#ff7a1a' : '#ffd23f');
       });
       if (t > 6) { const on = (t % 6) < 4; r(48, 2, 96, 14, on ? '#d9263f' : '#5a0f1a'); txtC('ERRO 503', 4, '#ffffff', 2); }
+      if (args.length) relogioDig(args.join(':'), 156, 4, (t % 10) < 6 ? '#ff5c5c' : '#7a1a22');
       if (t > 6 && t % 8 < 2) { cx.fillStyle = 'rgba(255,40,40,0.25)'; cx.fillRect(0, 0, W, H); }
     },
     // manchete de jornal
@@ -178,8 +179,9 @@ const Ilustracoes = (() => {
       confete(60);
     },
     // ===== prólogo e cenas da sprint =====
-    // madrugada da queda: escritório escuro, telas vermelhas, cafés e relógio 03:17
-    madrugada() {
+    // madrugada da queda: escritório escuro, telas vermelhas, cafés e relógio sincronizado com a fala
+    madrugada(...args) {
+      const hora = args.length ? args.join(':') : '03:17';
       faixas(['#0c0a18', '#141022', '#1a1430']); estrelas(20, 30);
       r(8, 6, 70, 34, OUT); r(10, 8, 66, 30, '#101a3a'); predios(38, '#0b0f26', '#ffd25c', .12, 77);
       r(0, 78, W, 30, '#1a1426');
@@ -191,7 +193,7 @@ const Ilustracoes = (() => {
         r(x + 32, 69, 3, 5, '#e8e1d0'); r(x + 32, 69, 3, 1, '#5a3a22');   // café
         cx.fillStyle = `rgba(255,40,60,${alerta ? 0.18 : 0.08})`; cx.fillRect(x + 4, 50, 32, 24);
       });
-      relogioDig('03:17', 150, 10, (t % 10) < 6 ? '#ff5c5c' : '#7a1a22');
+      relogioDig(hora, 150, 10, (t % 10) < 6 ? '#ff5c5c' : '#7a1a22');
       if (alerta) veu('200,20,40', 0.08);
     },
     // primeiro dia do novo gerente: sol nascendo e a sede da Casas X
@@ -293,8 +295,9 @@ const Ilustracoes = (() => {
       // árvore curvando no vento
       const vento = Math.sin(t / 3) * 3;
       r(20, 52, 3, 20, '#3a2a1a'); circ(22 + vento, 48, 9, '#1f4a2a'); circ(28 + vento * 1.3, 44, 6, '#2a5a34');
-      // moldura da janela + mesa com monitor
+      // moldura da janela + mesa com monitor + relógio 15:40
       r(0, 70, W, 38, '#2a2436'); r(0, 0, W, 3, OUT); r(94, 0, 3, 70, OUT); r(0, 68, W, 3, OUT);
+      relogioDig('15:40', 150, 76, '#ff5c5c');
       sprite('tiao', 112, 62, 1, t % 4 < 2 ? 'falar' : 'normal'); mesa(108, 92, true, '#3ecf8e', true);
     },
     // apagão: tudo escuro, só lanternas de celular e relâmpagos
@@ -391,7 +394,7 @@ const Ilustracoes = (() => {
       if (t % 12 < 8) { r(64, 34, 26, 12, '#ffffff'); r(64, 34, 26, 1, OUT); r(68, 46, 3, 3, '#ffffff'); txt('PSST', 68, 37, '#5a5a6a'); }
       r(140, 18, 6, 64, '#6b4429'); r(146, 18, 46, 64, '#2a2030');   // porta entreaberta
       pessoa(b, 150, 28, 1, (t % 20) < 2 ? 'piscar' : 'normal'); cx.fillStyle = 'rgba(20,10,30,0.45)'; cx.fillRect(146, 18, 46, 64);
-      if (t > 15 && t % 8 < 5) { r(156, 36, 3, 3, '#ffffff'); r(164, 36, 3, 3, '#ffffff'); txt('!', 176, 30, '#ff5c5c', 2); }
+      if (t > 15 && t % 8 < 5) { r(162, 41, 2, 2, '#ffffff'); r(162, 42, 1, 1, OUT); r(168, 41, 2, 2, '#ffffff'); r(168, 42, 1, 1, OUT); txt('!', 176, 30, '#ff5c5c', 2); }
     },
 
     // happy hour: o escritório vira bar — chopp, caixa de som e gente dançando

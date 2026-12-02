@@ -26,10 +26,17 @@ const Som = {
         this.mus = c.createGain(); this.mus.connect(comp); this.mus.connect(rev);
         this.sfx = c.createGain(); this.sfx.connect(comp); this.sfx.connect(rev);
         // eco da melodia: repete a nota mais baixinho e mais abafada, dá espaço sem embolar
+        // Sem realimentação (laço atraso → filtro → atraso): ciclos no grafo de áudio
+        // congelam o WebKitGTK, o navegador usado pelo executável no Linux. Em vez do
+        // laço, duas repetições fixas (0,3 s e 0,6 s), cada uma mais baixa que a anterior.
         this.eco = c.createGain(); this.eco.gain.value = 0.22;
-        const atraso = c.createDelay(1), volta = c.createGain(), abafa = c.createBiquadFilter();
-        atraso.delayTime.value = 0.3; volta.gain.value = 0.3; abafa.type = 'lowpass'; abafa.frequency.value = 2200;
-        this.eco.connect(atraso); atraso.connect(abafa).connect(volta).connect(atraso); abafa.connect(this.mus);
+        const abafa = c.createBiquadFilter(); abafa.type = 'lowpass'; abafa.frequency.value = 2200;
+        this.eco.connect(abafa);
+        [[0.3, 1], [0.6, 0.3]].forEach(([tempo, vol]) => {
+          const atraso = c.createDelay(1), g = c.createGain();
+          atraso.delayTime.value = tempo; g.gain.value = vol;
+          abafa.connect(atraso).connect(g).connect(this.mus);
+        });
         const n = sr * 1, b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
         this.ruido = b;
@@ -124,6 +131,7 @@ const Som = {
     g.connect(f).connect(destino); if (this.eco) f.connect(this.eco);
     [[tipo, 0, 1], ['triangle', 1200, 0.5]].forEach(([tp, det, amp]) => { const o = c.createOscillator(), og = c.createGain(); o.type = tp; o.frequency.value = fr; o.detune.value = det; og.gain.value = amp; lg.connect(o.frequency); o.connect(og).connect(g); o.start(t0); o.stop(t0 + dur + 0.05); });
     lfo.start(t0); lfo.stop(t0 + dur + 0.05);
+    lfo.onended = () => { try { f.disconnect(); g.disconnect(); lg.disconnect(); } catch (e) {} };
   },
   // caixa: corpo afinado que cai + esteira de ruído
   caixa(v, destino, t0) {
@@ -422,7 +430,7 @@ const Musica = {
     this.atual = nome; this.passo = 0;
     if (!Som.ctx) return;
     const c = Som.ctx, t = c.currentTime, velho = this.bus;
-    if (velho) { velho.gain.cancelScheduledValues(t); velho.gain.setValueAtTime(velho.gain.value, t); velho.gain.linearRampToValueAtTime(0.0001, t + fade); setTimeout(() => velho.disconnect(), (fade + 4) * 1000); }
+    if (velho) { velho.gain.cancelScheduledValues(t); velho.gain.setValueAtTime(velho.gain.value, t); velho.gain.linearRampToValueAtTime(0.0001, t + fade); setTimeout(() => { try { velho.disconnect(); } catch (e) {} }, (fade + 4) * 1000); }
     if (!nome) { this.bus = null; return; }
     this.bus = c.createGain(); this.bus.connect(Som.mus);
     this.bus.gain.setValueAtTime(velho ? 0.0001 : 1, t); if (velho) this.bus.gain.linearRampToValueAtTime(1, t + fade * 0.8);
@@ -435,13 +443,18 @@ const Musica = {
   abaixar(sim) { const f = this.FAIXAS[this.atual]; Som.duck = sim ? (f && f.cine ? 0.8 : 0.45) : 1; Som.aplicarVolumes(); },
   agendar() {
     const c = Som.ctx;
-    if (!c || !this.atual || !this.bus) return;
+    if (!c || c.state !== 'running' || !this.atual || !this.bus) return;
     const f = this.FAIXAS[this.atual];
+    if (!f) return;
     if (!f.cine && !f._lead) f._lead = parseLead(f.lead.replace(/\|/g, ' '));
     if (f.leadB && !f._leadB) f._leadB = parseLead(f.leadB.replace(/\|/g, ' '));
     const dur = 60 / f.bpm / 4;
     if (this.prox < c.currentTime) this.prox = c.currentTime + 0.05;
-    while (this.prox < c.currentTime + 0.15) { this.nota(f, this.passo, this.prox, dur); this.passo++; this.prox += dur; }
+    // limite de notas por chamada: se o relógio do áudio pular (aba em segundo plano,
+    // placa de som travada), o laço não agenda centenas de notas de uma vez
+    try {
+      for (let n = 0; n < 16 && this.prox < c.currentTime + 0.15; n++) { this.nota(f, this.passo, this.prox, dur); this.passo++; this.prox += dur; }
+    } catch (e) { /* evita travar o sequenciador se o backend de áudio falhar */ }
   },
   nota(f, p, t, dur) {
     const D = this.bus;

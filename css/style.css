@@ -85,7 +85,7 @@ canvas.px { image-rendering: pixelated; display: block; }
 .g-val { font-size: 13px; color: var(--sutil); min-height: 16px; line-height: 1.2; }
 .g-val b { color: var(--texto); }
 .gauge.critico .g-icone { animation: alarme .6s infinite; }
-@keyframes alarme { 50% { transform: scale(1.12) rotate(-4deg); filter: drop-shadow(0 0 6px #ff2a2a); } }
+@keyframes alarme { 50% { transform: scale(1.12) rotate(-4deg); } }
 .gauge .hint-dot { position: absolute; top: -10px; left: 50%; transform: translateX(-50%) scale(0); width: 14px; height: 14px; border-radius: 50%; background: var(--tinta); transition: transform .15s; font-size: 12px; line-height: 14px; color: #fff; z-index: 2; }
 .gauge.hint .hint-dot { transform: translateX(-50%) scale(1); }
 .hint-dot.seta { width: auto; height: auto; padding: 0 6px; border-radius: 8px; border: 2px solid var(--tinta); }
@@ -189,23 +189,23 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 .placa small { font-size: 13px; }
 .carta-tag { text-align: center; margin-top: 6px; font-size: 12.5px; }
 .lbl { position: absolute; top: 18px; z-index: 2; padding: 6px 10px; border-radius: 10px; font-family: var(--px); font-weight: 700; font-size: 16px; opacity: 0; transition: opacity .1s; background: var(--tinta); color: #fff; max-width: 58%; border: 2px solid #fff; }
-.lbl-nao { left: -14px; transform: rotate(-8deg); background: var(--vermelho); } .lbl-sim { right: -14px; transform: rotate(8deg); background: var(--verde); }
+.lbl-nao { left: -14px; transform: rotate(-8deg); background: var(--azul); } .lbl-sim { right: -14px; transform: rotate(8deg); background: var(--azul); }
 .carta[data-lado="nao"] .lbl-nao, .carta[data-lado="sim"] .lbl-sim { opacity: 1; animation: lbl-pop .25s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes lbl-pop { from { scale: .6; } }
-/* Tinta do lado: vermelho (esquerda) / verde (direita). Só indica o lado, não a qualidade. */
+/* Tinta neutra igual nos dois lados: nunca sugere se a opção é boa ou ruim. */
 .tinta-lado { position: absolute; inset: 0; border-radius: 18px; pointer-events: none; z-index: 1; opacity: calc(var(--forca, 0) * .6); transition: opacity .15s; }
-.carta[data-dir="nao"] .tinta-lado { background: radial-gradient(circle at 0% 40%, var(--vermelho), transparent 75%); }
-.carta[data-dir="sim"] .tinta-lado { background: radial-gradient(circle at 100% 40%, var(--verde), transparent 75%); }
+.carta[data-dir="nao"] .tinta-lado { background: radial-gradient(circle at 0% 40%, var(--azul), transparent 75%); }
+.carta[data-dir="sim"] .tinta-lado { background: radial-gradient(circle at 100% 40%, var(--azul), transparent 75%); }
 .carta.arrastando .tinta-lado { transition: none; }
-.carta[data-dir="nao"] { border-color: color-mix(in srgb, var(--vermelho) calc(var(--forca, 0) * 100%), var(--tinta)); }
-.carta[data-dir="sim"] { border-color: color-mix(in srgb, var(--verde) calc(var(--forca, 0) * 100%), var(--tinta)); }
-.carta.pronta[data-dir="nao"] { box-shadow: 0 8px 0 var(--tinta), 0 0 0 4px var(--vermelho), 0 0 34px var(--vermelho); }
-.carta.pronta[data-dir="sim"] { box-shadow: 0 8px 0 var(--tinta), 0 0 0 4px var(--verde), 0 0 34px var(--verde); }
+.carta[data-dir="nao"] { border-color: color-mix(in srgb, var(--azul) calc(var(--forca, 0) * 100%), var(--tinta)); }
+.carta[data-dir="sim"] { border-color: color-mix(in srgb, var(--azul) calc(var(--forca, 0) * 100%), var(--tinta)); }
+.carta.pronta[data-dir="nao"] { box-shadow: 0 8px 0 var(--tinta), 0 0 0 4px var(--azul), 0 0 34px var(--azul); }
+.carta.pronta[data-dir="sim"] { box-shadow: 0 8px 0 var(--tinta), 0 0 0 4px var(--azul), 0 0 34px var(--azul); }
 .carta.lancada { transition: transform .3s cubic-bezier(.5, 0, .9, .4), opacity .3s; }
 /* Brilho na borda da tela do lado para onde a carta vai */
 .brilho { position: fixed; top: 0; bottom: 0; width: 28vw; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .2s; }
-.brilho-nao { left: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--vermelho) 55%, transparent), transparent); }
-.brilho-sim { right: 0; background: linear-gradient(270deg, color-mix(in srgb, var(--verde) 55%, transparent), transparent); }
+.brilho-nao { left: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--azul) 55%, transparent), transparent); }
+.brilho-sim { right: 0; background: linear-gradient(270deg, color-mix(in srgb, var(--azul) 55%, transparent), transparent); }
 .cena[data-dir="nao"] .brilho-nao, .cena[data-dir="sim"] .brilho-sim { opacity: calc(var(--forca, 0) * .9); }
 /* Setas pulsando dos dois lados convidam a arrastar */
 .mesa-carta { display: flex; align-items: center; gap: 14px; }
@@ -221,10 +221,10 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 .prev.ruim { background: #ffd9dd; color: #8c1525; }
 .prev.neutro { color: var(--sutil); border-style: dashed; }
 .prev .pxi { width: 12px; height: 12px; vertical-align: -0.1em; }
-.escolha-nao, .escolha-nao:hover:not(:disabled) { background: #ffd9dd; }
-.escolha-sim, .escolha-sim:hover:not(:disabled) { background: #d4f7e6; }
+.escolha-nao, .escolha-nao:hover:not(:disabled) { background: var(--papel); }
+.escolha-sim, .escolha-sim:hover:not(:disabled) { background: var(--papel); }
 .escolhas .btn:hover:not(:disabled) { filter: brightness(1.04) drop-shadow(0 6px 0 var(--tinta)); }
-.seta-nao { color: var(--vermelho); } .seta-sim { color: var(--verde); animation-name: chamar-dir; }
+.seta-nao { color: var(--fogo2); } .seta-sim { color: var(--fogo2); animation-name: chamar-dir; }
 @keyframes chamar { 50% { transform: translateX(-6px); opacity: .55; } }
 @keyframes chamar-dir { 50% { transform: translateX(6px); opacity: .55; } }
 .dica { font-size: 13px; color: #fff; background: rgba(26, 18, 32, .75); padding: 6px 12px; border-radius: 10px; margin-top: 12px; text-align: center; }
@@ -452,7 +452,7 @@ main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 310px; gap: 14
 .cs-painel.sacode { animation: tremer .5s 2; }
 #cutscene.com-painel { background: #08050f; }
 /* ---------- cutscenes: modo palco (personagens de corpo inteiro num palco) ---------- */
-#cutscene.modo-palco { background: radial-gradient(ellipse at 50% 35%, rgba(44, 28, 70, .97), rgba(8, 5, 16, .99) 70%); backdrop-filter: blur(3px); }
+#cutscene.modo-palco { background: radial-gradient(ellipse at 50% 35%, rgba(44, 28, 70, .97), rgba(8, 5, 16, .99) 70%); }
 .cs-palco { position: absolute; left: 0; right: 0; top: 4%; height: 52vh; pointer-events: none; }
 /* chão: piso com linhas de perspectiva e brilho na borda */
 .cs-palco::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 26%;
@@ -561,7 +561,8 @@ small { font-size: .85em; }
 .btn:hover:not(:disabled) { box-shadow: none; filter: drop-shadow(0 6px 0 var(--tinta)); }
 .btn:active:not(:disabled) { box-shadow: none; filter: drop-shadow(0 1px 0 var(--tinta)); }
 .btn.mini { filter: drop-shadow(0 3px 0 var(--tinta)); }
-.painel, .hud, .quadro, .tutor-px, .tutor-balao, .final-box section { box-shadow: none; filter: drop-shadow(0 5px 0 var(--tinta)); }
+.painel, .quadro, .tutor-px, .tutor-balao, .final-box section { box-shadow: none; filter: drop-shadow(0 5px 0 var(--tinta)); }
+.hud { box-shadow: none; }
 .banner, .up, .evento-tag, .stats div, .elenco canvas, .selo { box-shadow: none; filter: drop-shadow(0 4px 0 var(--tinta)); }
 .modal-box { box-shadow: none; filter: drop-shadow(0 8px 0 var(--tinta)); }
 .acao { box-shadow: none; filter: drop-shadow(0 3px 0 var(--tinta)); }
@@ -571,11 +572,11 @@ small { font-size: .85em; }
 .etapas span.atual { box-shadow: none; filter: drop-shadow(0 3px 0 var(--tinta)); }
 .ep-num { box-shadow: none; filter: drop-shadow(3px 3px 0 var(--fogo)); }
 .carta { box-shadow: none; filter: drop-shadow(0 8px 0 var(--tinta)); }
-.carta.pronta[data-dir="nao"] { box-shadow: none; filter: drop-shadow(0 8px 0 var(--tinta)) drop-shadow(0 0 9px var(--vermelho)); }
-.carta.pronta[data-dir="sim"] { box-shadow: none; filter: drop-shadow(0 8px 0 var(--tinta)) drop-shadow(0 0 9px var(--verde)); }
+.carta.pronta[data-dir="nao"] { box-shadow: none; filter: drop-shadow(0 8px 0 var(--tinta)) drop-shadow(0 0 9px var(--azul)); }
+.carta.pronta[data-dir="sim"] { box-shadow: none; filter: drop-shadow(0 8px 0 var(--tinta)) drop-shadow(0 0 9px var(--azul)); }
 @keyframes pulsar {
-  0%, 100% { filter: drop-shadow(0 4px 0 var(--tinta)); }
-  50% { filter: drop-shadow(0 4px 0 var(--tinta)) drop-shadow(0 0 6px var(--fogo)); }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
 }
 /* os rótulos SIM/NÃO precisam caber dentro do recorte da carta */
 .lbl-nao { left: 6px; } .lbl-sim { right: 6px; }
@@ -860,7 +861,7 @@ main { grid-template-columns: 276px minmax(0, 1fr) 334px; }
     linear-gradient(90deg, var(--pasta-face2) 0 11%, var(--pasta-face) 11% 44%, var(--pasta-face3) 44% 100%);
   box-shadow: inset 0 3px 0 var(--pasta-topo), inset 0 -4px 0 #a86f18;
   border: var(--u) solid transparent; border-image: var(--moldura);
-  clip-path: var(--corte); filter: drop-shadow(0 5px 0 var(--tinta));
+  clip-path: var(--corte);
 }
 
 /* vinco do fundo da pasta: a aba de papelão que segura as folhas */

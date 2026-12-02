@@ -17,6 +17,12 @@
       "center": true,
       "resizable": true,
       "exitProcessOnClose": true
+    },
+    "chrome": {
+      "width": 1280,
+      "height": 800,
+      "args": "",
+      "nativeBlockList": []
     }
   },
   "cli": {

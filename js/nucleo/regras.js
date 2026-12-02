@@ -395,16 +395,21 @@ const Jogo = (() => {
     if (S.clareza >= 70 && rand() < 0.25) return IMPREVISTOS.demo();
     return null;
   }
+  // Embaralha aleatoriamente qual opção fica na esquerda ('nao') e na direita ('sim')
+  // para que o lado da carta nunca dê dica de qual escolha é melhor.
+  function embaralharLados(c) {
+    return rand() < 0.5 ? { ...c, nao: c.sim, sim: c.nao } : c;
+  }
   function sortearCarta() {
     const ok = (c) => !S.usadas.has(c.id) && (!c.cond || c.cond(S));
     if (S.apresentacao) {
       const c = CARTAS.find(x => x.id === (ROTEIRO[S.semana - 1] || {}).carta);
-      if (c && ok(c)) return c;
+      if (c && ok(c)) return embaralharLados(c);
     }
     let pool = CARTAS.filter(c => c.fases.includes(S.fase) && ok(c));
     if (!pool.length) pool = CARTAS.filter(ok);
     if (!pool.length) { S.usadas.clear(); pool = CARTAS.filter(c => c.fases.includes(S.fase) && (!c.cond || c.cond(S))); }
-    return pick(pool);
+    return embaralharLados(pick(pool));
   }
 
   const DERROTAS = {

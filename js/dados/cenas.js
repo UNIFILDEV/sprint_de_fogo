@@ -119,7 +119,7 @@ const CENAS = [
     { quem: 'helio', texto: 'Agora tudo o que foi feito antes vai cobrar a conta. Para o bem ou para o mal.' },
   ] },
   { id: 'madrugada-sincera', quando: s => Jogo.naRodada(s, 12) && Jogo.presente(Jogo.byId('ana')) && Jogo.presente(Jogo.byId('diego')), falas: [
-    { quem: null, cena: 'madrugada', trilha: 'noite', texto: '23h40. Só duas telas ainda acesas no escritório.' },
+    { quem: null, cena: 'madrugada:23:40', trilha: 'noite', texto: '23h40. Só duas telas ainda acesas no escritório.' },
     { quem: 'diego', texto: 'Ana... sobre o ano passado. Eu faço piada com a "correçãozinha", mas até hoje eu sonho com aquela noite.' },
     { quem: 'ana', texto: 'Eu sei, Diego. Todo mundo sabe. O erro não foi seu: foi de um processo que deixava qualquer um subir qualquer coisa.' },
     { quem: 'diego', texto: 'Desta vez vai ser diferente.' },
@@ -176,8 +176,8 @@ const DRAMAS_CENA = {
     { quem: d.quem, texto: '"Salário 30% maior, trabalho remoto e nenhuma Black Friday." Difícil dizer não...' },
   ],
   bug: () => [
-    { quem: null, cena: 'servidor', trilha: 'queda', sfx: 'alerta', texto: '02h47. O telefone do plantão toca.' },
-    { quem: 'tiao', cena: 'servidor', texto: 'O SAC está lotado. Cliente reclamando que pagou o frete duas vezes!' },
+    { quem: null, cena: 'servidor:02:47', trilha: 'queda', sfx: 'alerta', texto: '02h47. O telefone do plantão toca.' },
+    { quem: 'tiao', cena: 'servidor:02:47', texto: 'O SAC está lotado. Cliente reclamando que pagou o frete duas vezes!' },
   ],
   tempestade: () => [
     { quem: null, cena: 'tempestade', trilha: 'tempestade', sfx: 'trovao', texto: '15h40. O céu ficou preto como se fosse noite.' },
